@@ -109,10 +109,16 @@
                 <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wide">
                     <span class="bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full mr-1 text-xs">1</span> Nhập Mã Nguồn
                 </h2>
-                <label class="cursor-pointer bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded text-xs font-semibold hover:bg-gray-50 transition shadow-sm">
-                    <i class="fa-solid fa-file-upload mr-1 text-blue-500"></i> Tải file .tex
-                    <input type="file" id="fileInput" accept=".tex,.txt" class="hidden">
-                </label>
+                <div class="flex gap-1.5">
+                    <label class="cursor-pointer bg-white border border-gray-300 text-gray-700 px-2.5 py-1.5 rounded text-xs font-semibold hover:bg-gray-50 transition shadow-sm" title="Chọn 1 hoặc nhiều file .tex/.txt (giữ Ctrl/Shift để chọn nhiều)">
+                        <i class="fa-solid fa-file-upload mr-1 text-blue-500"></i> Tải file
+                        <input type="file" id="fileInput" accept=".tex,.txt" multiple class="hidden">
+                    </label>
+                    <label class="cursor-pointer bg-white border border-gray-300 text-gray-700 px-2.5 py-1.5 rounded text-xs font-semibold hover:bg-gray-50 transition shadow-sm" title="Chọn cả thư mục chứa nhiều file .tex - tự động gộp toàn bộ file .tex/.txt trong thư mục (kể cả thư mục con)">
+                        <i class="fa-solid fa-folder-open mr-1 text-amber-500"></i> Tải thư mục
+                        <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+                    </label>
+                </div>
             </div>
             <div class="flex-1 p-3">
                 <textarea id="inputLatex" class="w-full h-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none font-mono text-sm custom-scrollbar" placeholder="Dán mã LaTeX của bạn vào đây...&#10;&#10;Hỗ trợ:&#10;- \begin{tikzpicture}...&#10;- \begin{ex}...&#10;- \begin{bt}..."></textarea>
@@ -131,6 +137,13 @@
                     <span class="bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full mr-1 text-xs">2</span> Chọn Lọc
                 </h2>
                 <div class="text-xs font-medium text-gray-500" id="selectionCount">0 mục</div>
+            </div>
+            <div class="px-3 py-2 bg-white border-b border-gray-200">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="chunkFilterInput" placeholder="Lọc theo ID hoặc từ khóa (VD: Câu 3, m=2, tam giác...)" class="w-full pl-7 pr-7 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <button id="chunkFilterClear" onclick="clearChunkFilter()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></button>
+                </div>
             </div>
             <div id="previewContainer" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                 <div class="h-full flex flex-col items-center justify-center text-gray-400 space-y-3">
@@ -993,17 +1006,55 @@ ${btEnv}
 
         let parsedChunks = [];
 
-        // File upload handling
-        document.getElementById('fileInput').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('inputLatex').value = e.target.result;
-                showToast("Đã tải file thành công!");
+        // File upload handling (hỗ trợ chọn nhiều file .tex/.txt hoặc cả thư mục)
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target.result);
+                reader.onerror = () => reject(new Error("Không đọc được file: " + file.name));
+                reader.readAsText(file);
+            });
+        }
+
+        async function loadTexFiles(fileList) {
+            const allFiles = Array.from(fileList || []);
+            const texFiles = allFiles.filter(f => /\.(tex|txt)$/i.test(f.name));
+            if (texFiles.length === 0) {
+                showToast(allFiles.length > 0
+                    ? "Không tìm thấy file .tex/.txt nào trong lựa chọn!"
+                    : "Chưa chọn file nào!");
+                return;
+            }
+            // Sắp xếp theo đường dẫn tương đối (khi tải cả thư mục) hoặc theo tên file để có thứ tự ổn định
+            texFiles.sort((a, b) => {
+                const pa = a.webkitRelativePath || a.name;
+                const pb = b.webkitRelativePath || b.name;
+                return pa.localeCompare(pb, 'vi');
+            });
+            try {
+                const contents = await Promise.all(texFiles.map(readFileAsText));
+                const combined = texFiles.map((f, i) => {
+                    const label = f.webkitRelativePath || f.name;
+                    return `% ===== ${label} =====\n${contents[i]}`;
+                }).join('\n\n');
+                document.getElementById('inputLatex').value = combined;
+                showToast(texFiles.length === 1
+                    ? "Đã tải file thành công!"
+                    : `Đã tải và gộp ${texFiles.length} file thành công!`);
                 parseContent();
-            };
-            reader.readAsText(file);
+            } catch (err) {
+                showToast("Có lỗi khi đọc file, vui lòng thử lại!");
+            }
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            loadTexFiles(e.target.files);
+            e.target.value = ''; // reset để có thể chọn lại cùng file/nhóm file lần sau
+        });
+
+        document.getElementById('folderInput').addEventListener('change', function(e) {
+            loadTexFiles(e.target.files);
+            e.target.value = '';
         });
 
         // Mode switch handling
@@ -1049,8 +1100,66 @@ ${btEnv}
 
         function updateSelectionCount() {
             const selected = parsedChunks.filter(c => c.selected).length;
-            document.getElementById('selectionCount').innerText = `${selected} / ${parsedChunks.length} mục`;
+            const raw = getActiveFilterText();
+            if (raw) {
+                const visibleSelected = getVisibleSelectedChunks().length;
+                const visible = document.querySelectorAll('#previewContainer .chunk-item:not(.hidden)').length;
+                document.getElementById('selectionCount').innerText = `${selected} / ${parsedChunks.length} mục (lọc: ${visible} hiển thị, ${visibleSelected} sẽ được tạo)`;
+            } else {
+                document.getElementById('selectionCount').innerText = `${selected} / ${parsedChunks.length} mục`;
+            }
         }
+
+        // Lấy nội dung ô lọc hiện tại (đã chuẩn hóa chữ thường, cắt khoảng trắng)
+        function getActiveFilterText() {
+            const filterInput = document.getElementById('chunkFilterInput');
+            return filterInput ? filterInput.value.trim().toLowerCase() : '';
+        }
+
+        // Danh sách câu/bài sẽ được dùng để tạo file: phải vừa được TICK CHỌN vừa khớp bộ lọc đang gõ
+        // (nếu ô lọc đang trống thì coi như không lọc, lấy toàn bộ mục đã chọn như trước đây)
+        function getVisibleSelectedChunks() {
+            const raw = getActiveFilterText();
+            return parsedChunks.filter(c => c.selected && (raw === '' || (c.searchText || '').includes(raw)));
+        }
+
+        // Lọc danh sách câu hỏi/bài tập theo ID (số thứ tự, VD "3") hoặc theo cụm văn bản có trong nội dung.
+        // Lưu ý: chỉ những mục vừa khớp bộ lọc này vừa đang được tick chọn mới được đưa vào lúc "Tạo File Main.tex".
+        function filterChunks() {
+            const raw = getActiveFilterText();
+            document.getElementById('chunkFilterClear').classList.toggle('hidden', raw.length === 0);
+
+            const items = document.querySelectorAll('#previewContainer .chunk-item');
+            let visibleCount = 0;
+            items.forEach(el => {
+                const haystack = el.getAttribute('data-chunk-search') || '';
+                const match = raw === '' || haystack.includes(raw);
+                el.classList.toggle('hidden', !match);
+                if (match) visibleCount++;
+            });
+
+            let emptyMsg = document.getElementById('chunkFilterEmpty');
+            if (items.length > 0 && raw !== '' && visibleCount === 0) {
+                if (!emptyMsg) {
+                    emptyMsg = document.createElement('p');
+                    emptyMsg.id = 'chunkFilterEmpty';
+                    emptyMsg.className = 'text-sm text-gray-400 italic text-center mt-5';
+                    emptyMsg.innerText = 'Không có mục nào khớp với từ khóa lọc.';
+                    document.getElementById('previewContainer').appendChild(emptyMsg);
+                }
+            } else if (emptyMsg) {
+                emptyMsg.remove();
+            }
+
+            updateSelectionCount();
+        }
+
+        function clearChunkFilter() {
+            document.getElementById('chunkFilterInput').value = '';
+            filterChunks();
+        }
+
+        document.getElementById('chunkFilterInput').addEventListener('input', filterChunks);
 
         function showToast(message) {
             const toast = document.getElementById('toast');
@@ -1067,6 +1176,10 @@ ${btEnv}
             const container = document.getElementById("previewContainer");
             container.innerHTML = "";
             parsedChunks = [];
+            const filterInputEl = document.getElementById('chunkFilterInput');
+            if (filterInputEl) filterInputEl.value = '';
+            const filterClearEl = document.getElementById('chunkFilterClear');
+            if (filterClearEl) filterClearEl.classList.add('hidden');
 
             if (!input.trim()) {
                 container.innerHTML = "<p class='text-sm text-gray-500 italic text-center mt-5'>Vui lòng nhập nội dung trước khi phân tích.</p>";
@@ -1099,12 +1212,22 @@ ${btEnv}
                 return;
             }
 
+            const typeCounters = {};
             parsedChunks.forEach(chunk => {
+                typeCounters[chunk.type] = (typeCounters[chunk.type] || 0) + 1;
+                const typeIndex = typeCounters[chunk.type];
+
                 let previewText = chunk.content.substring(0, 150).replace(/</g, "&lt;").replace(/>/g, "&gt;") + "...";
-                let title = mode === 'tikz' ? `Hình ${chunk.id + 1}` : (chunk.type === 'ex' ? `Câu Hỏi` : `Bài Tập`);
+                let title = mode === 'tikz' ? `Hình ${typeIndex}` : (chunk.type === 'ex' ? `Câu Hỏi ${typeIndex}` : `Bài Tập ${typeIndex}`);
+
+                // Chuỗi dùng để lọc: số thứ tự theo loại, số thứ tự toàn cục, tiêu đề và toàn bộ nội dung LaTeX.
+                // Lưu trực tiếp vào chunk (không chỉ vào DOM) để lúc "Tạo File Main.tex" cũng dùng chung 1 tiêu chí lọc.
+                chunk.title = title;
+                chunk.searchText = `${title} ${chunk.id + 1} ${chunk.content}`.toLowerCase();
 
                 let div = document.createElement("div");
-                div.className = "flex items-start gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:border-blue-400 transition-colors cursor-pointer shadow-sm";
+                div.className = "chunk-item flex items-start gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:border-blue-400 transition-colors cursor-pointer shadow-sm";
+                div.setAttribute('data-chunk-search', chunk.searchText);
                 div.innerHTML = `
                     <div class="flex-shrink-0 mt-1">
                         <input type="checkbox" id="chk_${chunk.id}" checked class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer">
@@ -1130,9 +1253,12 @@ ${btEnv}
             let output = "";
             let successMsg = "Tạo mã LaTeX thành công!";
 
-            const selectedChunks = parsedChunks.filter(c => c.selected);
+            // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
+            const selectedChunks = getVisibleSelectedChunks();
             if (selectedChunks.length === 0) {
-                showToast("Vui lòng chọn ít nhất 1 mục để tạo file!");
+                showToast(getActiveFilterText()
+                    ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
+                    : "Vui lòng chọn ít nhất 1 mục để tạo file!");
                 return;
             }
 
@@ -1327,9 +1453,12 @@ ${btEnv}
                 return;
             }
 
-            const selectedChunks = parsedChunks.filter(c => c.selected);
+            // Nếu đang gõ bộ lọc, chỉ trộn đề từ những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
+            const selectedChunks = getVisibleSelectedChunks();
             if (selectedChunks.length === 0) {
-                showToast("Vui lòng chọn ít nhất 1 câu để trộn đề!");
+                showToast(getActiveFilterText()
+                    ? "Không có câu nào vừa được chọn vừa khớp bộ lọc hiện tại!"
+                    : "Vui lòng chọn ít nhất 1 câu để trộn đề!");
                 return;
             }
 

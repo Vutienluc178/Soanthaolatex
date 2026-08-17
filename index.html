@@ -68,6 +68,10 @@
                         <input type="checkbox" id="topicClassifyLevel" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
                         <i class="fa-solid fa-layer-group text-fuchsia-500"></i> Phân mức theo ID
                     </label>
+                    <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Chỉ áp dụng khi chọn bố cục Ngang 16:9. Tách câu hỏi và lời giải ra các trang riêng: nhãn 'Bài N.' ở trang câu hỏi là 1 liên kết bấm vào để nhảy tới trang lời giải, và ngược lại nhãn lời giải bấm vào sẽ quay về đúng câu hỏi. Chỉ vùng nhãn mới bấm được, không phải cả trang.">
+                        <input type="checkbox" id="topicSmartPresent" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                        <i class="fa-solid fa-diagram-project text-fuchsia-500"></i> Trình chiếu thông minh
+                    </label>
                 </div>
 
                 <!-- Tùy chọn Trộn Đề (chỉ áp dụng cho Đề Thi 3 Phần) -->
@@ -807,6 +811,57 @@
             return withLevel;
         }
 
+        // ============ TRÌNH CHIẾU THÔNG MINH (chỉ dùng cho Chuyên Đề, bố cục Ngang 16:9) ============
+        // Tách 1 chunk "\begin{ex/bt}[...]... \loigiai{...} \end{ex/bt}" thành phần câu hỏi (question)
+        // và phần lời giải (solution, lấy đúng nội dung bên trong \loigiai bằng cách đếm độ sâu ngoặc {}
+        // để xử lý đúng cả khi lời giải chứa các nhóm ngoặc lồng nhau như \dfrac{a}{b}).
+        function splitQuestionAndSolution(content) {
+            const openMatch = content.match(/^\\begin\{(ex|bt)\}(\[[^\]]*\])?/);
+            if (!openMatch) return { envName: null, question: content.trim(), solution: null };
+            const envName = openMatch[1];
+            let body = content.slice(openMatch[0].length);
+            const endTagRe = new RegExp('\\\\end\\{' + envName + '\\}\\s*$');
+            body = body.replace(endTagRe, '');
+
+            const loigiaiMatch = body.match(/\\loigiai(\[[^\]]*\])?\s*\{/);
+            if (!loigiaiMatch) {
+                return { envName, question: body.trim(), solution: null };
+            }
+            const braceStart = loigiaiMatch.index + loigiaiMatch[0].length;
+            let depth = 1, i = braceStart;
+            while (i < body.length && depth > 0) {
+                if (body[i] === '{') depth++;
+                else if (body[i] === '}') depth--;
+                i++;
+            }
+            const solutionBody = body.slice(braceStart, i - 1).trim();
+            const questionBody = (body.slice(0, loigiaiMatch.index) + body.slice(i)).trim();
+            return { envName, question: questionBody, solution: solutionBody.length > 0 ? solutionBody : null };
+        }
+
+        // Xây phần thân tài liệu cho "Trình chiếu thông minh": in hết TẤT CẢ câu hỏi trước (mỗi câu 1 trang,
+        // nhãn câu là link nhảy sang lời giải), rồi tới TẤT CẢ lời giải (nhãn lời giải link quay lại câu hỏi).
+        function buildSmartPresentation(chunks) {
+            let questionsBody = '';
+            let solutionsBody = '';
+            let solutionCount = 0;
+            chunks.forEach((c, idx) => {
+                const num = idx + 1;
+                const { question, solution } = splitQuestionAndSolution(c.content);
+                const hasSol = solution !== null;
+                questionsBody += `\\begin{qslide}{${num}}{${hasSol ? 1 : 0}}\n${question}\n\\end{qslide}\n\n`;
+                if (hasSol) {
+                    solutionCount++;
+                    solutionsBody += `\\begin{aslide}{${num}}\n${solution}\n\\end{aslide}\n\n`;
+                }
+            });
+            let body = questionsBody;
+            if (solutionCount > 0) {
+                body += `\\clearpage\n\\begin{center}\\Huge\\bfseries --- PHẦN LỜI GIẢI ---\\end{center}\n\\vfill\n\n${solutionsBody}`;
+            }
+            return { body, solutionCount, total: chunks.length };
+        }
+
         const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle) => {
             const tpl = getTopicTemplate(templateId);
             const isLandscape = String(layout) === '1';
@@ -891,6 +946,27 @@
 \\everydisplay{\\color{${tpl.mathColor}}}
 ` : "";
 
+            // Môi trường riêng cho "Trình chiếu thông minh": câu hỏi và lời giải nằm trên các trang riêng biệt,
+            // nhãn câu (Bài #1.) là 1 liên kết nhảy sang trang lời giải tương ứng và ngược lại (\hyperlink/\hypertarget).
+            // Vùng có thể click CHỈ đúng phần nhãn (không phải cả trang) vì \hyperlink chỉ bọc quanh đúng văn bản đó.
+            const smartPresentEnv = isLandscape ? `
+\\usepackage[hidelinks]{hyperref}
+\\newenvironment{qslide}[2]{
+    \\clearpage
+    \\hypertarget{q#1}{}%
+    \\bfseries
+    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}\\ifnum#2=1 \\hyperlink{sol#1}{\\underline{Bài #1.}}\\else Bài #1.\\fi}\\enspace\\ignorespaces
+}{
+    \\par${writingAreaBlock}
+}
+\\newenvironment{aslide}[1]{
+    \\clearpage
+    \\hypertarget{sol#1}{}%
+    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.solutionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}\\hyperlink{q#1}{\\underline{Lời giải Bài #1.}}}\\par\\vspace{0.5cm}
+}{
+    \\par\\vspace{1cm}
+}` : "";
+
             return `\\documentclass[11pt${isLandscape ? '' : ',a4paper'}]{article}
 \\usepackage[utf8]{vietnam}
 ${geometryLine}
@@ -912,6 +988,7 @@ ${fontSizeBlock}
 ${darkThemeBlock}
 ${exEnv}
 ${btEnv}
+${smartPresentEnv}
 
 \\newbox\\solbox
 \\newcommand{\\loigiai}[2][]{%
@@ -1399,12 +1476,31 @@ ${btEnv}
                     levelsFoundCount = topicChunks.filter(c => c.__level != null).length;
                 }
 
-                const autoSectionsTopic = buildAutoSections(topicChunks, topicLayout === '1');
-                let bodyContent = autoSectionsTopic !== null ? autoSectionsTopic : topicChunks.map(c => c.content).join("\n\n");
+                const smartPresentRequested = document.getElementById("topicSmartPresent").checked;
+                const smartPresentActive = smartPresentRequested && topicLayout === '1';
+
+                let bodyContent;
+                let autoSectionsTopic = null;
+                let smartResult = null;
+                if (smartPresentActive) {
+                    smartResult = buildSmartPresentation(topicChunks);
+                    bodyContent = smartResult.body;
+                } else {
+                    autoSectionsTopic = buildAutoSections(topicChunks, topicLayout === '1');
+                    bodyContent = autoSectionsTopic !== null ? autoSectionsTopic : topicChunks.map(c => c.content).join("\n\n");
+                }
+
                 let finalBody = getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher) + "\n\n\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
                 output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
 
-                if (classifyByLevel && levelsFoundCount > 0 && autoSectionsTopic !== null) {
+                if (smartPresentActive) {
+                    successMsg = `Đã tạo trình chiếu thông minh: ${smartResult.total} câu hỏi, ${smartResult.solutionCount} câu có liên kết tới lời giải!`;
+                    if (classifyByLevel && levelsFoundCount > 0) {
+                        successMsg += ` (Đã sắp xếp theo mức độ tăng dần, ${levelsFoundCount} câu có ID.)`;
+                    }
+                } else if (smartPresentRequested && topicLayout !== '1') {
+                    successMsg = "Trình chiếu thông minh chỉ áp dụng cho bố cục Ngang 16:9 - đã tạo theo bố cục thường.";
+                } else if (classifyByLevel && levelsFoundCount > 0 && autoSectionsTopic !== null) {
                     successMsg = `Đã nhận diện đủ các loại câu (tự chia phần) và sắp xếp ${levelsFoundCount} câu có ID theo mức độ tăng dần!`;
                 } else if (classifyByLevel && levelsFoundCount > 0) {
                     successMsg = `Đã sắp xếp ${levelsFoundCount}/${topicChunks.length} câu có ID theo mức độ tăng dần (Nhận biết → Vận dụng cao)!`;

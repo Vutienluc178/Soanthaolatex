@@ -141,7 +141,7 @@
             <div class="px-3 py-2 bg-white border-b border-gray-200">
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                    <input type="text" id="chunkFilterInput" placeholder="Lọc theo ID hoặc từ khóa (VD: Câu 3, m=2, tam giác...)" class="w-full pl-7 pr-7 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="chunkFilterInput" placeholder="Lọc theo ID/từ khóa, nhiều từ cách nhau bởi dấu phẩy (VD: Câu 3, tam giác, m=2)" title="Gõ nhiều từ khóa cách nhau bằng dấu phẩy để lọc theo bất kỳ từ nào khớp" class="w-full pl-7 pr-7 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <button id="chunkFilterClear" onclick="clearChunkFilter()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
@@ -584,6 +584,12 @@
         \\item #4
     \\end{enumerate}
 }
+\\newenvironment{itemchoice}{
+    \\begin{enumerate}[label=\\textbf{\\alph*)},leftmargin=1cm,itemsep=2pt]
+}{
+    \\end{enumerate}
+}
+\\newcommand{\\itemch}{\\item}
 \\newcommand{\\True}{\\ifcase\\solmode \\or \\or \\textcolor{green!50!black}{\\faCheckCircle}\\;\\fi}
 \\newcommand{\\shortans}[2][]{%
     \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }%
@@ -900,6 +906,12 @@ ${btEnv}
         \\item #4
     \\end{enumerate}
 }
+\\newenvironment{itemchoice}{
+    \\begin{enumerate}[label=\\textbf{\\alph*)},leftmargin=1cm,itemsep=2pt]
+}{
+    \\end{enumerate}
+}
+\\newcommand{\\itemch}{\\item}
 \\newcommand{\\True}{\\ifcase\\solmode \\or \\or \\textcolor{${tpl.primary}!55!${tpl.mixWith}}{\\faCheckCircle}\\;\\fi}
 \\newcommand{\\shortans}[2][]{%
     \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }%
@@ -1116,14 +1128,27 @@ ${btEnv}
             return filterInput ? filterInput.value.trim().toLowerCase() : '';
         }
 
+        // Tách chuỗi lọc thành nhiều từ khóa theo dấu phẩy, bỏ khoảng trắng thừa và từ khóa rỗng
+        function getFilterKeywords(raw) {
+            return raw.split(',').map(k => k.trim()).filter(k => k.length > 0);
+        }
+
+        // Một mục được coi là khớp nếu chứa ÍT NHẤT 1 trong các từ khóa đã tách (quan hệ HOẶC)
+        function matchesFilterKeywords(searchText, raw) {
+            const keywords = getFilterKeywords(raw);
+            if (keywords.length === 0) return true;
+            return keywords.some(k => searchText.includes(k));
+        }
+
         // Danh sách câu/bài sẽ được dùng để tạo file: phải vừa được TICK CHỌN vừa khớp bộ lọc đang gõ
         // (nếu ô lọc đang trống thì coi như không lọc, lấy toàn bộ mục đã chọn như trước đây)
         function getVisibleSelectedChunks() {
             const raw = getActiveFilterText();
-            return parsedChunks.filter(c => c.selected && (raw === '' || (c.searchText || '').includes(raw)));
+            return parsedChunks.filter(c => c.selected && matchesFilterKeywords(c.searchText || '', raw));
         }
 
         // Lọc danh sách câu hỏi/bài tập theo ID (số thứ tự, VD "3") hoặc theo cụm văn bản có trong nội dung.
+        // Hỗ trợ nhiều từ khóa cách nhau bởi dấu phẩy (VD: "tam giác, m=2, Câu 5") - khớp mục nào chứa ít nhất 1 từ khóa.
         // Lưu ý: chỉ những mục vừa khớp bộ lọc này vừa đang được tick chọn mới được đưa vào lúc "Tạo File Main.tex".
         function filterChunks() {
             const raw = getActiveFilterText();
@@ -1133,7 +1158,7 @@ ${btEnv}
             let visibleCount = 0;
             items.forEach(el => {
                 const haystack = el.getAttribute('data-chunk-search') || '';
-                const match = raw === '' || haystack.includes(raw);
+                const match = matchesFilterKeywords(haystack, raw);
                 el.classList.toggle('hidden', !match);
                 if (match) visibleCount++;
             });

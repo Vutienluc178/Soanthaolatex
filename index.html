@@ -64,6 +64,10 @@
                     </select>
                     <input type="text" id="topicTitleInput" placeholder="Tên chuyên đề..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-32 ml-1" title="Tên chuyên đề hiển thị ở trang/slide đầu tiên">
                     <input type="text" id="topicTeacherInput" placeholder="Tên giáo viên..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên giáo viên hiển thị ở trang/slide đầu tiên và đầu trang">
+                    <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Nhận diện mức độ (Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao) từ mã ID dạng [xDyVz-n] có trong đề (z=1..4 là mức độ). Nếu bật, các câu có ID sẽ được sắp xếp từ mức độ nhỏ đến lớn và in kèm nhãn mức độ.">
+                        <input type="checkbox" id="topicClassifyLevel" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                        <i class="fa-solid fa-layer-group text-fuchsia-500"></i> Phân mức theo ID
+                    </label>
                 </div>
 
                 <!-- Tùy chọn Trộn Đề (chỉ áp dụng cho Đề Thi 3 Phần) -->
@@ -151,9 +155,12 @@
                     <p class="text-sm">Nhấn "Phân Tích" để xem trước</p>
                 </div>
             </div>
-            <div class="p-3 bg-white border-t border-gray-200">
+            <div class="p-3 bg-white border-t border-gray-200 space-y-2">
                 <button onclick="generateLatex()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors shadow flex items-center justify-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo File Main.tex
+                </button>
+                <button onclick="downloadSelectedChunksTex()" class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold py-2 px-4 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2 text-sm" title="Tải riêng nội dung các câu đang được chọn (và khớp bộ lọc nếu có) dưới dạng file .tex thô, chưa qua preamble">
+                    <i class="fa-solid fa-download text-blue-600"></i> Tải câu đã chọn (.tex)
                 </button>
             </div>
         </div>
@@ -755,6 +762,51 @@
             return body;
         }
 
+        // ============ PHÂN LOẠI MỨC ĐỘ THEO ID (chỉ dùng khi tạo Chuyên Đề) ============
+        // ID chuẩn hiện nay có dạng [xDy?z-n] (VD: [1D5V1-3], [1D5H2-3]...) đặt ngay sau \begin{ex}/\begin{bt},
+        // trong đó chữ số NGAY TRƯỚC dấu "-" cuối cùng là mức độ: 1=Nhận biết, 2=Thông hiểu, 3=Vận dụng, 4=Vận dụng cao.
+        const LEVEL_LABELS = { 1: 'Nhận biết', 2: 'Thông hiểu', 3: 'Vận dụng', 4: 'Vận dụng cao' };
+
+        function extractLevelFromChunk(content) {
+            // Chỉ tìm trong ~150 ký tự đầu (ID luôn nằm ngay sau \begin{ex}/\begin{bt}) để tránh nhầm với
+            // ký hiệu khoảng số kiểu $[40;50)$ trong thân câu hỏi (những ký hiệu đó có dấu ";"/khoảng trắng
+            // nên không khớp với bộ ký tự chữ-số-gạch ngang dưới đây).
+            const head = content.slice(0, 150);
+            const idMatch = head.match(/\[([0-9A-Za-z]+-[0-9A-Za-z]+|[0-9A-Za-z]{3,})\]/);
+            if (!idMatch) return null;
+            const beforeDash = idMatch[1].split('-')[0];
+            const digitMatch = beforeDash.match(/(\d)(?!.*\d)/);
+            if (!digitMatch) return null;
+            const level = parseInt(digitMatch[1], 10);
+            return (level >= 1 && level <= 4) ? level : null;
+        }
+
+        // Chèn nhãn mức độ làm tham số tùy chọn ngay sau \begin{ex}/\begin{bt} đầu chunk (ghi đè nếu đã có sẵn)
+        function injectLevelLabel(content, label) {
+            return content.replace(/^(\\begin\{(ex|bt)\})(\[[^\]]*\])?/, (m, beginTag) => beginTag + '[' + label + ']');
+        }
+
+        // Sắp xếp các câu theo mức độ tăng dần (câu không nhận diện được ID giữ nguyên thứ tự tương đối,
+        // xếp sau cùng) và chèn nhãn mức độ vào các câu có ID. Trả về mảng chunk MỚI, không sửa parsedChunks gốc.
+        function applyLevelClassification(chunks) {
+            const withLevel = chunks.map((c, idx) => {
+                const level = extractLevelFromChunk(c.content);
+                return {
+                    ...c,
+                    content: level ? injectLevelLabel(c.content, LEVEL_LABELS[level]) : c.content,
+                    __level: level,
+                    __originalIndex: idx
+                };
+            });
+            withLevel.sort((a, b) => {
+                const la = a.__level == null ? 99 : a.__level;
+                const lb = b.__level == null ? 99 : b.__level;
+                if (la !== lb) return la - lb;
+                return a.__originalIndex - b.__originalIndex;
+            });
+            return withLevel;
+        }
+
         const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle) => {
             const tpl = getTopicTemplate(templateId);
             const isLandscape = String(layout) === '1';
@@ -789,13 +841,17 @@
 \\normalsize
 ` : "";
 
+            // Nhãn mức độ (Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao) truyền qua tham số tùy chọn #1 của
+            // \begin{ex}[...]/\begin{bt}[...] khi tính năng "Phân mức theo ID" được bật; rỗng thì không hiện gì.
+            const levelBadge = `\\ifstrempty{#1}{}{\\;{\\small\\bfseries\\color{${tpl.primary}!70!${tpl.mixWith}}[#1]}}`;
+
             const exEnv = isLandscape ? `
 \\newcounter{ex}
 \\newenvironment{ex}[1][]{
     \\clearpage
     \\refstepcounter{ex}
     \\bfseries
-    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\theex.}\\enspace\\ignorespaces
+    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\theex.}${levelBadge}\\enspace\\ignorespaces
 }{
     \\par${writingAreaBlock}
 }` : `
@@ -803,7 +859,7 @@
 \\newenvironment{ex}[1][]{
     \\par\\addvspace{8pt}
     \\refstepcounter{ex}
-    \\noindent{\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;\\textbf{\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\theex.}\\enspace\\ignorespaces
+    \\noindent{\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;\\textbf{\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\theex.}${levelBadge}\\enspace\\ignorespaces
 }{
     \\par\\addvspace{4pt}
 }`;
@@ -814,7 +870,7 @@
     \\clearpage
     \\refstepcounter{bt}
     \\bfseries
-    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\thebt.}\\enspace\\ignorespaces
+    \\noindent{\\Large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;{\\Large\\bfseries\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\thebt.}${levelBadge}\\enspace\\ignorespaces
 }{
     \\par${writingAreaBlock}
 }` : `
@@ -822,7 +878,7 @@
 \\newenvironment{bt}[1][]{
     \\par\\addvspace{8pt}
     \\refstepcounter{bt}
-    \\noindent{\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;\\textbf{\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\thebt.}\\enspace\\ignorespaces
+    \\noindent{\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.questionIcon}}\\;\\textbf{\\color{${tpl.primary}!90!${tpl.mixWith}}Bài \\thebt.}${levelBadge}\\enspace\\ignorespaces
 }{
     \\par\\addvspace{4pt}
 }`;
@@ -847,6 +903,7 @@ ${geometryLine}
 \\usepackage{graphicx}
 \\usepackage{fancyhdr}
 \\usepackage{lastpage}
+\\usepackage{etoolbox}
 \\usepackage{tikz,tkz-euclide,tkz-tab}
 \\usetikzlibrary{angles,intersections,shapes.geometric,arrows,decorations.markings,arrows.meta,patterns.meta,shadows.blur,patterns,quotes,bending,matrix}
 \\usepackage{tikz-3dplot}
@@ -1333,11 +1390,29 @@ ${btEnv}
                 const topicTitle = document.getElementById("topicTitleInput").value;
                 const topicTeacher = document.getElementById("topicTeacherInput").value;
                 const topicFooter = (topicLayout === '1') ? topicLandscapeFooter : examFooter;
-                const autoSectionsTopic = buildAutoSections(selectedChunks, topicLayout === '1');
-                let bodyContent = autoSectionsTopic !== null ? autoSectionsTopic : selectedChunks.map(c => c.content).join("\n\n");
+
+                const classifyByLevel = document.getElementById("topicClassifyLevel").checked;
+                let topicChunks = selectedChunks;
+                let levelsFoundCount = 0;
+                if (classifyByLevel) {
+                    topicChunks = applyLevelClassification(selectedChunks);
+                    levelsFoundCount = topicChunks.filter(c => c.__level != null).length;
+                }
+
+                const autoSectionsTopic = buildAutoSections(topicChunks, topicLayout === '1');
+                let bodyContent = autoSectionsTopic !== null ? autoSectionsTopic : topicChunks.map(c => c.content).join("\n\n");
                 let finalBody = getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher) + "\n\n\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
                 output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
-                if (autoSectionsTopic !== null) successMsg = "Đã nhận diện đủ các loại câu, tự động chia phần theo định dạng chuẩn!";
+
+                if (classifyByLevel && levelsFoundCount > 0 && autoSectionsTopic !== null) {
+                    successMsg = `Đã nhận diện đủ các loại câu (tự chia phần) và sắp xếp ${levelsFoundCount} câu có ID theo mức độ tăng dần!`;
+                } else if (classifyByLevel && levelsFoundCount > 0) {
+                    successMsg = `Đã sắp xếp ${levelsFoundCount}/${topicChunks.length} câu có ID theo mức độ tăng dần (Nhận biết → Vận dụng cao)!`;
+                } else if (classifyByLevel && levelsFoundCount === 0) {
+                    successMsg = "Không tìm thấy câu nào có ID hợp lệ dạng [...Vz-n] để phân mức, giữ nguyên thứ tự!";
+                } else if (autoSectionsTopic !== null) {
+                    successMsg = "Đã nhận diện đủ các loại câu, tự động chia phần theo định dạng chuẩn!";
+                }
             }
 
             document.getElementById("outputLatex").value = output;
@@ -1617,6 +1692,27 @@ ${btEnv}
             anchor.click();
             window.URL.revokeObjectURL(anchor.href);
             showToast("Đã tải file main.tex!");
+        }
+
+        // Tải riêng nội dung các câu ở cột "Chọn Lọc" đang được TICK CHỌN (và khớp bộ lọc nếu có đang gõ)
+        // ra 1 file .tex thô (chỉ các \begin{ex}/\begin{bt}...\end, KHÔNG kèm preamble/document) để tái sử dụng sau này.
+        function downloadSelectedChunksTex() {
+            const selectedChunks = getVisibleSelectedChunks();
+            if (selectedChunks.length === 0) {
+                showToast(getActiveFilterText()
+                    ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
+                    : "Vui lòng chọn ít nhất 1 mục để tải!");
+                return;
+            }
+
+            const text = selectedChunks.map(c => c.content).join("\n\n");
+            const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+            const anchor = document.createElement("a");
+            anchor.download = "cau_da_chon.tex";
+            anchor.href = window.URL.createObjectURL(blob);
+            anchor.click();
+            window.URL.revokeObjectURL(anchor.href);
+            showToast(`Đã tải ${selectedChunks.length} câu đã chọn (.tex)!`);
         }
 
         // ================== TẠO PROMPT AI - PHIẾU HỌC TẬP ==================

@@ -21,18 +21,38 @@
 <body class="h-screen flex flex-col overflow-hidden">
     <!-- Header -->
     <header class="bg-white shadow-sm border-b border-gray-200 z-10 flex-shrink-0">
-        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <div class="bg-blue-600 p-2 rounded-lg text-white">
-                    <i class="fa-solid fa-layer-group text-lg"></i>
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-2.5">
+            <!-- Hàng 1: Logo/tên app -- Chế độ + liên kết AI -->
+            <div class="flex justify-between items-center flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-600 p-2 rounded-lg text-white">
+                        <i class="fa-solid fa-layer-group text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900 leading-tight">LaTeX Pro Builder</h1>
+                        <p class="text-xs text-gray-500 font-medium">Hỗ trợ TikZ & Đề Thi 3 Phần & Tự Luận & Chuyên Đề</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-xl font-bold text-gray-900 leading-tight">LaTeX Pro Builder</h1>
-                    <p class="text-xs text-gray-500 font-medium">Hỗ trợ TikZ & Đề Thi 3 Phần & Tự Luận & Chuyên Đề</p>
+
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <select id="modeSelect" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-semibold shadow-sm cursor-pointer">
+                        <option value="tikz">📐 Gom Hình Vẽ (TikZ)</option>
+                        <option value="exam">📝 Đề Thi 3 Phần (Trắc nghiệm + Đúng Sai)</option>
+                        <option value="essay">✍️ Đề Thi Tự Luận (Chuẩn Quốc Gia)</option>
+                        <option value="topic" selected>📚 Chuyên Đề & Phiếu Học Tập (Mẫu Ấn Tượng)</option>
+                    </select>
+
+                    <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-indigo-500"></i> Prism AI
+                    </a>
+                    <button onclick="openPromptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-robot"></i> Tạo Prompt AI
+                    </button>
                 </div>
             </div>
-            
-            <div class="flex items-center gap-3 w-full md:w-auto flex-wrap md:flex-nowrap justify-end">
+
+            <!-- Hàng 2: Tùy chọn riêng theo chế độ đang chọn (tự ẩn/hiện) -->
+            <div class="flex items-center gap-2 flex-wrap">
                 <!-- Tùy chọn 3 Chế độ (Áp dụng cho Tự luận & Chuyên đề) -->
                 <div id="essayOptionContainer" class="hidden flex items-center gap-2 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg">
                     <span class="text-xs font-bold text-indigo-950 whitespace-nowrap"><i class="fa-solid fa-gears text-amber-500 mr-1"></i>Tùy chọn:</span>
@@ -43,35 +63,39 @@
                     </select>
                 </div>
 
-                <!-- Chọn Template Màu Sắc (chỉ áp dụng cho Chuyên Đề & Phiếu Học Tập) -->
-                <div id="topicTemplateContainer" class="hidden items-center gap-2 bg-fuchsia-50 border border-fuchsia-200 px-3 py-1.5 rounded-lg">
-                    <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap"><i class="fa-solid fa-palette text-fuchsia-500 mr-1"></i>Mẫu:</span>
-                    <select id="topicTemplate" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer">
-                        <option value="0" selected>🔵 Xanh Ngọc - Cổ Điển</option>
-                        <option value="1">🟠 Cam Rực - Năng Động</option>
-                        <option value="2">🟣 Tím Sáng Tạo - Hiện Đại</option>
-                        <option value="3">⚫ Nền Đen - Chữ Trắng</option>
-                    </select>
-                    <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1"><i class="fa-solid fa-table-cells-large text-fuchsia-500 mr-1"></i>Bố cục:</span>
-                    <select id="topicLayout" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer" title="Ngang 16:9: mỗi câu tối đa 1 trang, chữ đậm cỡ lớn, có phần trống làm bài - dùng khi trình chiếu máy chiếu">
-                        <option value="0" selected>📄 Dọc A4 (Phiếu học tập)</option>
-                        <option value="1">🖥️ Ngang 16:9 (Trình chiếu)</option>
-                    </select>
-                    <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1"><i class="fa-solid fa-pen text-fuchsia-500 mr-1"></i>Phần trống:</span>
-                    <select id="topicWritingStyle" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer" title="Kiểu phần trống cho học sinh làm bài (chỉ áp dụng khi chọn bố cục Ngang 16:9)">
-                        <option value="0" selected>➖ Dòng kẻ ngang</option>
-                        <option value="1">▦ Ô li mờ</option>
-                    </select>
-                    <input type="text" id="topicTitleInput" placeholder="Tên chuyên đề..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-32 ml-1" title="Tên chuyên đề hiển thị ở trang/slide đầu tiên">
-                    <input type="text" id="topicTeacherInput" placeholder="Tên giáo viên..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên giáo viên hiển thị ở trang/slide đầu tiên và đầu trang">
-                    <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Nhận diện mức độ (Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao) từ mã ID dạng [xDyVz-n] có trong đề (z=1..4 là mức độ). Nếu bật, các câu có ID sẽ được sắp xếp từ mức độ nhỏ đến lớn và in kèm nhãn mức độ.">
-                        <input type="checkbox" id="topicClassifyLevel" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
-                        <i class="fa-solid fa-layer-group text-fuchsia-500"></i> Phân mức theo ID
-                    </label>
-                    <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Chỉ áp dụng khi chọn bố cục Ngang 16:9. Tách câu hỏi và lời giải ra các trang riêng: nhãn 'Bài N.' ở trang câu hỏi là 1 liên kết bấm vào để nhảy tới trang lời giải, và ngược lại nhãn lời giải bấm vào sẽ quay về đúng câu hỏi. Chỉ vùng nhãn mới bấm được, không phải cả trang.">
-                        <input type="checkbox" id="topicSmartPresent" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
-                        <i class="fa-solid fa-diagram-project text-fuchsia-500"></i> Trình chiếu thông minh
-                    </label>
+                <!-- Chọn Template Màu Sắc (chỉ áp dụng cho Chuyên Đề & Phiếu Học Tập) - 2 hàng con gọn hơn -->
+                <div id="topicTemplateContainer" class="hidden flex-col gap-1.5 bg-fuchsia-50 border border-fuchsia-200 px-3 py-2 rounded-lg">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap"><i class="fa-solid fa-palette text-fuchsia-500 mr-1"></i>Mẫu:</span>
+                        <select id="topicTemplate" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer">
+                            <option value="0" selected>🔵 Xanh Ngọc - Cổ Điển</option>
+                            <option value="1">🟠 Cam Rực - Năng Động</option>
+                            <option value="2">🟣 Tím Sáng Tạo - Hiện Đại</option>
+                            <option value="3">⚫ Nền Đen - Chữ Trắng</option>
+                        </select>
+                        <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1"><i class="fa-solid fa-table-cells-large text-fuchsia-500 mr-1"></i>Bố cục:</span>
+                        <select id="topicLayout" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer" title="Ngang 16:9: mỗi câu tối đa 1 trang, chữ đậm cỡ lớn, có phần trống làm bài - dùng khi trình chiếu máy chiếu">
+                            <option value="0" selected>📄 Dọc A4 (Phiếu học tập)</option>
+                            <option value="1">🖥️ Ngang 16:9 (Trình chiếu)</option>
+                        </select>
+                        <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1"><i class="fa-solid fa-pen text-fuchsia-500 mr-1"></i>Phần trống:</span>
+                        <select id="topicWritingStyle" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer" title="Kiểu phần trống cho học sinh làm bài (chỉ áp dụng khi chọn bố cục Ngang 16:9)">
+                            <option value="0" selected>➖ Dòng kẻ ngang</option>
+                            <option value="1">▦ Ô li mờ</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <input type="text" id="topicTitleInput" placeholder="Tên chuyên đề..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-32" title="Tên chuyên đề hiển thị ở trang/slide đầu tiên">
+                        <input type="text" id="topicTeacherInput" placeholder="Tên giáo viên..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên giáo viên hiển thị ở trang/slide đầu tiên và đầu trang">
+                        <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Nhận diện mức độ (Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao) từ mã ID dạng [xDyVz-n] có trong đề (z=1..4 là mức độ). Nếu bật, các câu có ID sẽ được sắp xếp từ mức độ nhỏ đến lớn và in kèm nhãn mức độ.">
+                            <input type="checkbox" id="topicClassifyLevel" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                            <i class="fa-solid fa-layer-group text-fuchsia-500"></i> Phân mức theo ID
+                        </label>
+                        <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Chỉ áp dụng khi chọn bố cục Ngang 16:9. Tách câu hỏi và lời giải ra các trang riêng: nhãn 'Bài N.' ở trang câu hỏi là 1 liên kết bấm vào để nhảy tới trang lời giải, và ngược lại nhãn lời giải bấm vào sẽ quay về đúng câu hỏi. Chỉ vùng nhãn mới bấm được, không phải cả trang.">
+                            <input type="checkbox" id="topicSmartPresent" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                            <i class="fa-solid fa-diagram-project text-fuchsia-500"></i> Trình chiếu thông minh
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Tùy chọn Trộn Đề (chỉ áp dụng cho Đề Thi 3 Phần) -->
@@ -90,20 +114,6 @@
                         <option value="8">8 mã đề</option>
                     </select>
                 </div>
-
-                <select id="modeSelect" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-semibold shadow-sm cursor-pointer">
-                    <option value="tikz">📐 Gom Hình Vẽ (TikZ)</option>
-                    <option value="exam">📝 Đề Thi 3 Phần (Trắc nghiệm + Đúng Sai)</option>
-                    <option value="essay">✍️ Đề Thi Tự Luận (Chuẩn Quốc Gia)</option>
-                    <option value="topic" selected>📚 Chuyên Đề & Phiếu Học Tập (Mẫu Ấn Tượng)</option>
-                </select>
-
-                <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-arrow-up-right-from-square text-indigo-500"></i> Prism AI
-                </a>
-                <button onclick="openPromptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-robot"></i> Tạo Prompt AI
-                </button>
             </div>
         </div>
     </header>

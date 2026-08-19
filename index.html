@@ -72,6 +72,14 @@
                     </select>
                 </div>
 
+                <!-- Ô chấm điểm cuối phiếu (áp dụng cho cả 3 chế độ Đề Thi/Tự Luận/Chuyên Đề) -->
+                <div id="gradingBoxContainer" class="hidden items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg">
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-blue-950 whitespace-nowrap cursor-pointer" title="Chèn 1 khung Bảng Điểm ở cuối tài liệu (sau ngắt trang nếu bố cục Ngang): liệt kê điểm từng phần theo dạng câu đã nhận diện (Trắc nghiệm/Đúng-Sai/Trả lời ngắn/Tự luận), dòng Tổng Điểm và dòng Nhận xét của giáo viên - để trống cho giáo viên tự chấm tay.">
+                        <input type="checkbox" id="gradingBoxEnabled" class="w-3.5 h-3.5 text-blue-600 bg-white border-blue-300 rounded focus:ring-blue-500 cursor-pointer">
+                        <i class="fa-solid fa-clipboard-check text-blue-500"></i> Chèn ô chấm điểm cuối phiếu
+                    </label>
+                </div>
+
                 <!-- Chọn Template Màu Sắc (chỉ áp dụng cho Chuyên Đề & Phiếu Học Tập) - 2 hàng con gọn hơn -->
                 <div id="topicTemplateContainer" class="hidden flex-col gap-1.5 bg-fuchsia-50 border border-fuchsia-200 px-3 py-2 rounded-lg">
                     <div class="flex items-center gap-2 flex-wrap">
@@ -367,6 +375,25 @@
                 <div class="flex justify-between items-center">
                     <button onclick="clearFigureInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa hình</button>
                     <button onclick="closeFigureModal()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow">Xong</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ghi Nhớ Nhanh - khung công thức/kiến thức trọng tâm chèn NGAY TRƯỚC 1 câu cụ thể -->
+    <div id="noteModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-note-sticky text-amber-600 mr-2"></i>Ghi Nhớ Nhanh Trước Câu <span id="noteModalChunkLabel" class="text-amber-600"></span></h2>
+                <button onclick="closeNoteModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p class="text-xs text-gray-500 -mt-1 mb-1">Gõ công thức/kiến thức trọng tâm cần nhắc lại (hỗ trợ cú pháp LaTeX, công thức đặt trong <code>$...$</code>). Nội dung này sẽ hiện thành 1 khung màu nổi bật ngay TRƯỚC câu hỏi này. Để trống rồi bấm "Xong" để bỏ khung đã gắn.</p>
+                <label class="text-xs font-bold text-gray-600 block mb-1">Nội dung Ghi Nhớ Nhanh</label>
+                <textarea id="noteInput" rows="6" placeholder="VD: Công thức nghiệm PT bậc hai: $x = \dfrac{-b \pm \sqrt{b^2-4ac}}{2a}$" class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-amber-400 resize-none custom-scrollbar"></textarea>
+                <div class="flex justify-between items-center">
+                    <button onclick="clearNoteInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa khung</button>
+                    <button onclick="closeNoteModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow">Xong</button>
                 </div>
             </div>
         </div>
@@ -1357,6 +1384,10 @@ ${footerMottoLine}
         let chunkFigures = {};
         let chunkFigureLayouts = {};
         let currentFigureChunkId = null;
+        // Ghi Nhớ Nhanh: khung công thức/kiến thức trọng tâm gắn riêng cho từng câu (khóa = chunk.id),
+        // được chèn NGAY TRƯỚC câu đó khi tạo file - độc lập với hình vẽ TikZ đã gắn (có thể dùng cùng lúc).
+        let chunkNotes = {};
+        let currentNoteChunkId = null;
 
         // File upload handling (hỗ trợ chọn nhiều file .tex/.txt hoặc cả thư mục)
         function readFileAsText(file) {
@@ -1416,10 +1447,19 @@ ${footerMottoLine}
             const examMixOpt = document.getElementById("examMixContainer");
             const btnMixExam = document.getElementById("btnMixExam");
             const topicTemplateOpt = document.getElementById("topicTemplateContainer");
+            const gradingBoxOpt = document.getElementById("gradingBoxContainer");
             if (mode === 'essay' || mode === 'topic') {
                 essayOpt.classList.remove("hidden");
             } else {
                 essayOpt.classList.add("hidden");
+            }
+            // Ô chấm điểm áp dụng cho cả 3 chế độ có câu hỏi thật (không áp dụng ở Gom Hình Vẽ).
+            if (mode === 'tikz') {
+                gradingBoxOpt.classList.add("hidden");
+                gradingBoxOpt.classList.remove("flex");
+            } else {
+                gradingBoxOpt.classList.remove("hidden");
+                gradingBoxOpt.classList.add("flex");
             }
             if (mode === 'topic') {
                 topicTemplateOpt.classList.remove("hidden");
@@ -1543,6 +1583,7 @@ ${footerMottoLine}
             parsedChunks = [];
             chunkFigures = {}; // reset hình vẽ đã gắn - id chunk sẽ được đánh số lại từ đầu mỗi lần phân tích
             chunkFigureLayouts = {}; // reset bố cục hình vẽ đã chọn riêng cho từng câu
+            chunkNotes = {}; // reset khung Ghi Nhớ Nhanh đã gắn riêng cho từng câu
             const filterInputEl = document.getElementById('chunkFilterInput');
             if (filterInputEl) filterInputEl.value = '';
             const filterClearEl = document.getElementById('chunkFilterClear');
@@ -1599,6 +1640,13 @@ ${footerMottoLine}
                         <i class="fa-solid fa-draw-polygon"></i>
                     </button>` : '';
 
+                // Nút gắn "Ghi Nhớ Nhanh" - khung công thức/kiến thức trọng tâm chèn NGAY TRƯỚC câu này.
+                const hasNote = Object.prototype.hasOwnProperty.call(chunkNotes, chunk.id) && chunkNotes[chunk.id].trim() !== '';
+                const noteBtnHtml = mode !== 'tikz' ? `
+                    <button type="button" class="note-btn flex-shrink-0 mt-1 w-7 h-7 flex items-center justify-center rounded transition-colors ${hasNote ? 'bg-amber-100 text-amber-600' : 'text-gray-300 hover:text-amber-500 hover:bg-gray-100'}" data-chunk-id="${chunk.id}" title="Chèn khung Ghi Nhớ Nhanh (công thức/kiến thức trọng tâm) ngay TRƯỚC câu này">
+                        <i class="fa-solid fa-note-sticky"></i>
+                    </button>` : '';
+
                 let div = document.createElement("div");
                 div.className = "chunk-item flex items-start gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:border-blue-400 transition-colors cursor-pointer shadow-sm";
                 div.setAttribute('data-chunk-search', chunk.searchText);
@@ -1610,6 +1658,7 @@ ${footerMottoLine}
                         <div class="font-bold text-sm text-gray-800 mb-1"><i class="fa-solid fa-code text-blue-500 mr-1"></i>${title}</div>
                         <div class="text-xs text-gray-500 font-mono bg-gray-50 p-2 rounded line-clamp-3 overflow-hidden text-ellipsis">${previewText}</div>
                     </label>
+                    ${noteBtnHtml}
                     ${figureBtnHtml}
                 `;
                 container.appendChild(div);
@@ -1627,6 +1676,15 @@ ${footerMottoLine}
                         openFigureModal(chunk.id);
                     });
                 }
+
+                const noteBtn = div.querySelector('.note-btn');
+                if (noteBtn) {
+                    noteBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openNoteModal(chunk.id);
+                    });
+                }
             });
             updateSelectionCount();
             showToast(`Đã tìm thấy ${count} mục hợp lệ!`);
@@ -1639,8 +1697,9 @@ ${footerMottoLine}
 
             // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
             // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu, theo đúng bố cục
-            // đã chọn riêng cho câu đó (mỗi câu có thể khác nhau, mặc định 2/3 văn bản - 1/3 hình).
-            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks());
+            // đã chọn riêng cho câu đó (mỗi câu có thể khác nhau, mặc định 2/3 văn bản - 1/3 hình), rồi
+            // chèn khung Ghi Nhớ Nhanh (nếu có) NGAY TRƯỚC từng câu tương ứng.
+            const selectedChunks = applyChunkNotes(applyChunkFigures(getVisibleSelectedChunks()));
             if (selectedChunks.length === 0) {
                 showToast(getActiveFilterText()
                     ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
@@ -1693,12 +1752,14 @@ ${footerMottoLine}
                         successMsg = "Đã tạo đề sạch (không lộ đáp án) kèm 1 trang Bảng Đáp Án riêng ở cuối file, tiện in/phát sau!";
                     }
                 }
-                output = getExamPreamble(effectiveDapanMode) + "\n\\begin{document}\n\n" + examHeader + "\n\n" + bodyContent + examFooter + answerKeyBlock + "\n\\end{document}";
+                const examGradingBlock = document.getElementById("gradingBoxEnabled").checked ? buildGradingBoxLatex(selectedChunks, false) : "";
+                output = getExamPreamble(effectiveDapanMode) + "\n\\begin{document}\n\n" + examHeader + "\n\n" + bodyContent + examFooter + answerKeyBlock + examGradingBlock + "\n\\end{document}";
             } else if (mode === 'essay') {
                 const essaySolMode = document.getElementById("essaySolutionMode").value;
                 const autoSectionsEssay = buildAutoSections(selectedChunks, false);
                 let bodyContent = autoSectionsEssay !== null ? autoSectionsEssay : selectedChunks.map(c => c.content).join("\n\n");
-                let finalBody = essayHeader + "\n\n\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + examFooter;
+                const essayGradingBlock = document.getElementById("gradingBoxEnabled").checked ? buildGradingBoxLatex(selectedChunks, false) : "";
+                let finalBody = essayHeader + "\n\n\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + examFooter + essayGradingBlock;
                 output = getEssayPreamble(essaySolMode) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
                 if (autoSectionsEssay !== null) successMsg = "Đã nhận diện đủ các loại câu, tự động chia phần theo định dạng chuẩn!";
             } else if (mode === 'topic') {
@@ -1746,8 +1807,9 @@ ${footerMottoLine}
 
                 const topicTpl = getTopicTemplate(topicTemplateId);
                 const knowledgeBox = buildKnowledgeBox(topicTpl, topicLayout === '1');
+                const topicGradingBlock = document.getElementById("gradingBoxEnabled").checked ? buildGradingBoxLatex(selectedChunks, topicLayout === '1') : "";
 
-                let finalBody = pageStartBlock + getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher, topicMinimalHeader, topicLesson) + "\n\n" + knowledgeBox + "\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
+                let finalBody = pageStartBlock + getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher, topicMinimalHeader, topicLesson) + "\n\n" + knowledgeBox + "\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter + topicGradingBlock;
                 output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle, topicCompactPrint, topicMotto) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
 
                 if (smartPresentActive) {
@@ -1966,6 +2028,55 @@ ${footerMottoLine}
                 latex += "\\subsection*{Phần III. Trả lời ngắn}\n" + buildAnswerGrid(items, 5);
             }
             return { latex: latex, unresolved: unresolved };
+        }
+
+        // ============ Ô CHẤM ĐIỂM CUỐI PHIẾU (BẢNG ĐIỂM) ============
+        // Đếm số câu theo từng dạng đã nhận diện được (dùng chung classifyQuestionType với phần tự chia
+        // mục), liệt kê 1 dòng "điểm tối đa" bỏ trống cho mỗi dạng có mặt, cộng thêm dòng Tổng Điểm và
+        // Nhận xét của giáo viên - giáo viên tự điền tay khi chấm, công cụ không tự tính điểm.
+        // isLandscape = true (Chuyên Đề bố cục Ngang): tách hẳn ra 1 trang/slide riêng ở cuối (\clearpage).
+        function buildGradingBoxLatex(selectedChunks, isLandscape) {
+            const buckets = { mc: 0, tf: 0, sa: 0, general: 0 };
+            selectedChunks.forEach(c => {
+                if (c.type === 'ex' || c.type === 'bt') buckets[classifyQuestionType(c.content)]++;
+            });
+            const partLabels = [
+                { key: 'mc', label: 'Trắc nghiệm' },
+                { key: 'tf', label: 'Đúng - Sai' },
+                { key: 'sa', label: 'Trả lời ngắn' },
+                { key: 'general', label: 'Tự luận' }
+            ];
+            let rows = "";
+            partLabels.forEach(p => {
+                if (buckets[p.key] > 0) {
+                    rows += `${p.label} (${buckets[p.key]} câu) & \\makebox[2.2cm]{\\dotfill} \\\\\n\\hline\n`;
+                }
+            });
+            if (!rows) return ""; // không có câu hỏi/bài tập hợp lệ nào để chấm
+
+            const pageBreak = isLandscape ? "\\clearpage\n" : "\\vspace{10pt}\n";
+            return `${pageBreak}\\begin{center}
+\\begin{tcolorbox}[
+    enhanced,colback=blue!4,colframe=blue!55!black,
+    title={\\bfseries BẢNG ĐIỂM},fonttitle=\\bfseries,
+    boxrule=0.8pt,arc=1.5mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+    coltitle=white,
+    boxed title style={colback=blue!55!black,boxrule=0pt},
+    width=0.85\\linewidth
+]
+\\begin{tabular}{@{}p{0.62\\linewidth}r@{}}
+\\hline
+${rows}\\textbf{TỔNG ĐIỂM} & \\makebox[2.2cm]{\\dotfill} \\\\
+\\hline
+\\end{tabular}
+
+\\vspace{6pt}
+\\noindent\\textbf{Nhận xét của giáo viên:}\\\\[4pt]
+\\textcolor{gray!50}{\\rule{\\linewidth}{0.3pt}}\\\\[10pt]
+\\textcolor{gray!50}{\\rule{\\linewidth}{0.3pt}}
+\\end{tcolorbox}
+\\end{center}
+`;
         }
 
         function buildExamHeaderWithCode(code) {
@@ -2335,6 +2446,76 @@ ${tikzCode.trim()}}
                 }
             });
             showToast(cleared > 0 ? `Đã bỏ kẻ dòng hàng loạt cho ${cleared} câu!` : "Không có câu nào đang kẻ dòng hàng loạt để bỏ!");
+        }
+
+        // ============ GHI NHỚ NHANH: khung công thức/kiến thức trọng tâm chèn trước 1 câu cụ thể ============
+        function openNoteModal(chunkId) {
+            currentNoteChunkId = chunkId;
+            document.getElementById("noteModalChunkLabel").textContent = "#" + (chunkId + 1);
+            document.getElementById("noteInput").value = chunkNotes[chunkId] || "";
+            const modal = document.getElementById("noteModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        // Lưu ngay khi đóng modal (không cần nút "Lưu" riêng) - để trống thì coi như bỏ khung đã gắn.
+        function closeNoteModal() {
+            if (currentNoteChunkId !== null) {
+                const val = document.getElementById("noteInput").value.trim();
+                if (val) {
+                    chunkNotes[currentNoteChunkId] = val;
+                } else {
+                    delete chunkNotes[currentNoteChunkId];
+                }
+                refreshNoteBadge(currentNoteChunkId);
+            }
+            currentNoteChunkId = null;
+            const modal = document.getElementById("noteModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function clearNoteInput() {
+            document.getElementById("noteInput").value = "";
+            showToast("Đã xóa khung Ghi Nhớ Nhanh đã gắn cho câu này!");
+        }
+
+        function refreshNoteBadge(chunkId) {
+            const btn = document.querySelector(`.note-btn[data-chunk-id="${chunkId}"]`);
+            if (!btn) return;
+            const hasNote = Object.prototype.hasOwnProperty.call(chunkNotes, chunkId) && chunkNotes[chunkId].trim() !== '';
+            btn.classList.toggle('bg-amber-100', hasNote);
+            btn.classList.toggle('text-amber-600', hasNote);
+            btn.classList.toggle('text-gray-300', !hasNote);
+            btn.classList.toggle('hover:text-amber-500', !hasNote);
+            btn.classList.toggle('hover:bg-gray-100', !hasNote);
+        }
+
+        // Khung Ghi Nhớ Nhanh dùng chung 1 kiểu (vàng/cam - giống ngôn ngữ màu đã dùng cho \loigiai), hoạt
+        // động đồng nhất ở cả 3 chế độ Đề Thi/Tự Luận/Chuyên Đề vì tcolorbox + fontawesome5 đã có sẵn ở cả 3 preamble.
+        function buildNoteBoxLatex(noteText) {
+            return `\\begin{tcolorbox}[
+    enhanced,breakable,colback=yellow!8,colframe=orange!70!black,
+    title={\\faLightbulb\\quad GHI NHỚ NHANH},fonttitle=\\bfseries,
+    boxrule=0.6pt,arc=1mm,left=2mm,right=2mm,top=1mm,bottom=1mm,
+    before skip=6pt,after skip=6pt,
+    coltitle=white,
+    boxed title style={colback=orange!70!black,boxrule=0pt}
+]
+${noteText}
+\\end{tcolorbox}
+
+`;
+        }
+
+        // Chèn khung Ghi Nhớ Nhanh (nếu có) NGAY TRƯỚC nội dung câu, trả về mảng MỚI - không sửa chunk gốc.
+        // Độc lập với applyChunkFigures (câu vừa có hình vừa có ghi nhớ vẫn hoạt động bình thường).
+        function applyChunkNotes(chunks) {
+            return chunks.map(c => {
+                const note = chunkNotes[c.id];
+                if (!note || !note.trim() || (c.type !== 'ex' && c.type !== 'bt')) return c;
+                return { ...c, content: buildNoteBoxLatex(note.trim()) + c.content };
+            });
         }
 
         function openKnowledgeModal() {

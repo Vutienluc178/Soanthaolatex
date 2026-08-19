@@ -191,6 +191,17 @@
                     <button id="chunkFilterClear" onclick="clearChunkFilter()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
+            <div class="px-3 py-2 bg-fuchsia-50 border-b border-fuchsia-100 space-y-1.5">
+                <label class="text-[11px] font-bold text-fuchsia-700 block"><i class="fa-solid fa-ruler-horizontal mr-1"></i>Áp dụng kẻ dòng làm bài HÀNG LOẠT (Đúng-Sai / Trả lời ngắn / Tự luận)</label>
+                <div class="flex items-center gap-1.5">
+                    <select id="bulkLinesRatio" class="flex-1 bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 p-1.5 outline-none font-semibold cursor-pointer">
+                        <option value="lines" selected>1/3 bên phải</option>
+                        <option value="lines12">1/2 bên phải</option>
+                    </select>
+                    <button onclick="bulkApplyLines()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white px-2.5 py-1.5 rounded text-xs font-semibold shadow whitespace-nowrap" title="Áp dụng cho TẤT CẢ câu Đúng-Sai, Trả lời ngắn, Tự luận trong danh sách (không áp dụng cho trắc nghiệm 4 phương án)">Áp dụng</button>
+                    <button onclick="bulkClearLines()" class="bg-white border border-gray-300 text-gray-500 hover:bg-gray-50 px-2.5 py-1.5 rounded text-xs font-semibold" title="Bỏ kẻ dòng đã áp dụng hàng loạt cho các câu trên (không ảnh hưởng hình vẽ đã gắn riêng)"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+            </div>
             <div id="previewContainer" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                 <div class="h-full flex flex-col items-center justify-center text-gray-400 space-y-3">
                     <i class="fa-regular fa-clipboard text-4xl opacity-50"></i>
@@ -336,19 +347,22 @@
                 <button onclick="closeFigureModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3">
-                <p class="text-xs text-gray-500 -mt-1">Dán mã <code>\begin{tikzpicture}...\end{tikzpicture}</code> (hoặc mã hình ảnh LaTeX khác) ở đây. Để trống rồi bấm "Xong" để bỏ hình đã gắn cho câu này. Chưa có mã TikZ? Dùng <a href="https://gemini.google.com/gem/1iYrJOLho5PA-p3Dhj1DrnpuFzodECneU?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 underline font-semibold">Gem Vẽ Hình</a> để nhờ AI vẽ giúp rồi dán kết quả vào đây.</p>
-                <div>
-                    <label class="text-xs font-bold text-gray-600 block mb-1">Mã TikZ / hình vẽ</label>
-                    <textarea id="figureInput" rows="10" placeholder="VD: \begin{tikzpicture}&#10;    \draw (0,0) -- (2,0) -- (1,1.5) -- cycle;&#10;\end{tikzpicture}" class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-fuchsia-400 resize-none custom-scrollbar"></textarea>
-                </div>
                 <div class="bg-fuchsia-50 border border-fuchsia-200 rounded-lg p-2.5">
-                    <label class="text-xs font-bold text-gray-700 block mb-1"><i class="fa-solid fa-table-columns text-fuchsia-500 mr-1"></i>Bố cục hình vẽ (áp dụng chung cho mọi câu có gắn hình, mọi dạng - trắc nghiệm/đúng-sai/trả lời ngắn/tự luận)</label>
-                    <select id="figureLayoutMode" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1.5 outline-none font-semibold cursor-pointer w-full">
+                    <label class="text-xs font-bold text-gray-700 block mb-1"><i class="fa-solid fa-table-columns text-fuchsia-500 mr-1"></i>Bố cục cho RIÊNG câu này (mỗi câu có thể chọn khác nhau)</label>
+                    <select id="figureLayoutMode" onchange="onFigureLayoutModeChange()" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1.5 outline-none font-semibold cursor-pointer w-full">
                         <option value="13" selected>📐 Mặc định: Văn bản 2/3 - Hình 1/3 (song song)</option>
                         <option value="12">⚖️ Văn bản 1/2 - Hình 1/2 (song song)</option>
                         <option value="below">⬇️ Hình nằm dưới câu hỏi</option>
+                        <option value="lines">📏 Kẻ dòng làm bài 1/3 bên phải (không cần hình vẽ)</option>
+                        <option value="lines12">📏 Kẻ dòng làm bài 1/2 bên phải (không cần hình vẽ)</option>
                     </select>
                 </div>
+                <div id="figureInputBlock">
+                    <p class="text-xs text-gray-500 -mt-1 mb-1">Dán mã <code>\begin{tikzpicture}...\end{tikzpicture}</code> (hoặc mã hình ảnh LaTeX khác) ở đây. Để trống rồi bấm "Xong" để bỏ hình đã gắn cho câu này. Chưa có mã TikZ? Dùng <a href="https://gemini.google.com/gem/1iYrJOLho5PA-p3Dhj1DrnpuFzodECneU?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 underline font-semibold">Gem Vẽ Hình</a> để nhờ AI vẽ giúp rồi dán kết quả vào đây.</p>
+                    <label class="text-xs font-bold text-gray-600 block mb-1">Mã TikZ / hình vẽ</label>
+                    <textarea id="figureInput" rows="10" placeholder="VD: \begin{tikzpicture}&#10;    \draw (0,0) -- (2,0) -- (1,1.5) -- cycle;&#10;\end{tikzpicture}" class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-fuchsia-400 resize-none custom-scrollbar"></textarea>
+                </div>
+                <p id="figureLinesNote" class="hidden text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-2.5"><i class="fa-solid fa-circle-info text-fuchsia-500 mr-1"></i>Bên phải câu này sẽ để trống với vài dòng kẻ mờ, nhỏ để học sinh làm bài trực tiếp - không cần dán mã gì thêm. Bấm "Xong" để lưu.</p>
                 <div class="flex justify-between items-center">
                     <button onclick="clearFigureInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa hình</button>
                     <button onclick="closeFigureModal()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow">Xong</button>
@@ -1337,8 +1351,10 @@ ${footerMottoLine}
 
         let parsedChunks = [];
         // Mã TikZ/hình vẽ được gắn riêng cho từng câu (khóa = chunk.id) - khi có, câu đó sẽ được tạo
-        // ở bố cục 2 cột song song: 2/3 văn bản (trái), 1/3 hình vẽ (phải).
+        // theo bố cục đã chọn cho RIÊNG câu đó (chunkFigureLayouts[id], mặc định '13' = 2/3 văn bản -
+        // 1/3 hình). Mỗi câu độc lập, không dùng chung 1 bố cục cho cả tài liệu.
         let chunkFigures = {};
+        let chunkFigureLayouts = {};
         let currentFigureChunkId = null;
 
         // File upload handling (hỗ trợ chọn nhiều file .tex/.txt hoặc cả thư mục)
@@ -1525,6 +1541,7 @@ ${footerMottoLine}
             container.innerHTML = "";
             parsedChunks = [];
             chunkFigures = {}; // reset hình vẽ đã gắn - id chunk sẽ được đánh số lại từ đầu mỗi lần phân tích
+            chunkFigureLayouts = {}; // reset bố cục hình vẽ đã chọn riêng cho từng câu
             const filterInputEl = document.getElementById('chunkFilterInput');
             if (filterInputEl) filterInputEl.value = '';
             const filterClearEl = document.getElementById('chunkFilterClear');
@@ -1575,7 +1592,7 @@ ${footerMottoLine}
                 chunk.searchText = `${title} ${chunk.id + 1} ${chunk.content}`.toLowerCase();
 
                 // Nút gắn hình vẽ TikZ song song - chỉ áp dụng cho câu hỏi/bài tập (ex/bt), không áp dụng ở chế độ Gom Hình Vẽ.
-                const hasFigure = !!(chunkFigures[chunk.id] && chunkFigures[chunk.id].trim());
+                const hasFigure = Object.prototype.hasOwnProperty.call(chunkFigureLayouts, chunk.id);
                 const figureBtnHtml = mode !== 'tikz' ? `
                     <button type="button" class="figure-btn flex-shrink-0 mt-1 w-7 h-7 flex items-center justify-center rounded transition-colors ${hasFigure ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-gray-300 hover:text-fuchsia-500 hover:bg-gray-100'}" data-chunk-id="${chunk.id}" title="Chèn hình vẽ TikZ song song cho câu này (2/3 văn bản bên trái - 1/3 hình vẽ bên phải)">
                         <i class="fa-solid fa-draw-polygon"></i>
@@ -1621,9 +1638,8 @@ ${footerMottoLine}
 
             // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
             // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu, theo đúng bố cục
-            // đang chọn ở modal gắn hình (mặc định 2/3 văn bản - 1/3 hình).
-            const figureLayoutMode = document.getElementById("figureLayoutMode").value;
-            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks(), figureLayoutMode);
+            // đã chọn riêng cho câu đó (mỗi câu có thể khác nhau, mặc định 2/3 văn bản - 1/3 hình).
+            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks());
             if (selectedChunks.length === 0) {
                 showToast(getActiveFilterText()
                     ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
@@ -2056,19 +2072,38 @@ ${footerMottoLine}
             currentFigureChunkId = chunkId;
             document.getElementById("figureModalChunkLabel").textContent = "#" + (chunkId + 1);
             document.getElementById("figureInput").value = chunkFigures[chunkId] || "";
+            // Mỗi câu nhớ riêng bố cục đã chọn lần trước (mặc định '13' = 2/3 văn bản - 1/3 hình nếu chưa chọn).
+            document.getElementById("figureLayoutMode").value = chunkFigureLayouts[chunkId] || "13";
+            onFigureLayoutModeChange();
             const modal = document.getElementById("figureModal");
             modal.classList.remove("hidden");
             modal.classList.add("flex");
         }
 
-        // Lưu ngay khi đóng modal (không cần nút "Lưu" riêng) - để trống thì coi như bỏ hình đã gắn.
+        // Các bố cục "lines"/"lines12" (kẻ dòng làm bài 1/3 hoặc 1/2) đều không cần dán mã hình.
+        function isLinesMode(mode) {
+            return mode === "lines" || mode === "lines12";
+        }
+
+        // Bố cục "lines"/"lines12" (kẻ dòng làm bài) không cần dán mã hình - ẩn ô nhập mã, hiện ghi chú thay thế.
+        function onFigureLayoutModeChange() {
+            const isLines = isLinesMode(document.getElementById("figureLayoutMode").value);
+            document.getElementById("figureInputBlock").classList.toggle("hidden", isLines);
+            document.getElementById("figureLinesNote").classList.toggle("hidden", !isLines);
+        }
+
+        // Lưu ngay khi đóng modal (không cần nút "Lưu" riêng) - để trống (và không chọn bố cục "Kẻ dòng làm bài")
+        // thì coi như bỏ hình/kẻ dòng đã gắn cho câu này.
         function closeFigureModal() {
             if (currentFigureChunkId !== null) {
                 const val = document.getElementById("figureInput").value.trim();
-                if (val) {
-                    chunkFigures[currentFigureChunkId] = val;
+                const layoutMode = document.getElementById("figureLayoutMode").value;
+                if (val || isLinesMode(layoutMode)) {
+                    chunkFigures[currentFigureChunkId] = val; // rỗng là bình thường với bố cục "lines"
+                    chunkFigureLayouts[currentFigureChunkId] = layoutMode;
                 } else {
                     delete chunkFigures[currentFigureChunkId];
+                    delete chunkFigureLayouts[currentFigureChunkId];
                 }
                 refreshFigureBadge(currentFigureChunkId);
             }
@@ -2084,10 +2119,11 @@ ${footerMottoLine}
         }
 
         // Cập nhật màu/biểu tượng nút gắn hình cho đúng chunk vừa lưu, không cần render lại toàn bộ danh sách.
+        // "Đã gắn" bao gồm cả trường hợp chọn bố cục "Kẻ dòng làm bài" (không có mã hình nhưng vẫn có cấu hình riêng).
         function refreshFigureBadge(chunkId) {
             const btn = document.querySelector(`.figure-btn[data-chunk-id="${chunkId}"]`);
             if (!btn) return;
-            const hasFigure = !!(chunkFigures[chunkId] && chunkFigures[chunkId].trim());
+            const hasFigure = Object.prototype.hasOwnProperty.call(chunkFigureLayouts, chunkId);
             btn.classList.toggle('bg-fuchsia-100', hasFigure);
             btn.classList.toggle('text-fuchsia-600', hasFigure);
             btn.classList.toggle('text-gray-300', !hasFigure);
@@ -2119,6 +2155,22 @@ ${tikzCode.trim()}
                 return openTag + stacked + closeTag;
             }
 
+            if (mode === 'lines' || mode === 'lines12') {
+                // Cột phải 1/3 hoặc 1/2: không phải hình vẽ mà là vài dòng kẻ mờ, nhỏ để học sinh làm bài
+                // trực tiếp - dùng chung tinh thần với writingAreaBlock nhưng thu nhỏ để vừa cột hẹp.
+                const linesTextWidth = mode === 'lines12' ? '0.47' : '0.64';
+                const linesColWidth = mode === 'lines12' ? '0.47' : '0.30';
+                const linesCol = `\\par\\noindent
+\\begin{minipage}[t]{${linesTextWidth}\\linewidth}
+${body.trim()}
+\\end{minipage}\\hfill
+\\begin{minipage}[t]{${linesColWidth}\\linewidth}
+\\foreach \\n in {1,...,7} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
+\\end{minipage}
+`;
+                return openTag + linesCol + closeTag;
+            }
+
             const textWidth = mode === '12' ? '0.47' : '0.64';
             const figWidth = mode === '12' ? '0.47' : '0.30';
             // \par\noindent trước cặp minipage: đảm bảo nhãn "Bài N." kết thúc dòng của nó và 2 minipage
@@ -2138,13 +2190,62 @@ ${tikzCode.trim()}}
 
         // Áp dụng hình vẽ đã gắn (nếu có) cho từng câu trong danh sách, trả về mảng MỚI (không sửa chunk gốc)
         // - dùng chung pattern với applyLevelClassification() để không ảnh hưởng các bước xử lý khác.
-        // layoutMode dùng chung cho TẤT CẢ câu có gắn hình (mọi dạng: trắc nghiệm/đúng-sai/trả lời ngắn/tự luận).
-        function applyChunkFigures(chunks, layoutMode) {
+        // Mỗi câu dùng ĐÚNG bố cục đã chọn riêng cho nó (chunkFigureLayouts[c.id]), không đồng loạt 1 kiểu
+        // cho cả tài liệu - mặc định '13' (2/3 văn bản - 1/3 hình) nếu câu đó chưa từng chọn bố cục khác.
+        function applyChunkFigures(chunks) {
             return chunks.map(c => {
-                const tikz = chunkFigures[c.id];
-                if (!tikz || !tikz.trim() || (c.type !== 'ex' && c.type !== 'bt')) return c;
+                const hasEntry = Object.prototype.hasOwnProperty.call(chunkFigureLayouts, c.id);
+                if (!hasEntry || (c.type !== 'ex' && c.type !== 'bt')) return c;
+                const layoutMode = chunkFigureLayouts[c.id] || '13';
+                const tikz = chunkFigures[c.id] || '';
+                // Các chế độ 'lines'/'lines12' không cần mã tikz (chỉ kẻ dòng trống); các chế độ khác bắt
+                // buộc phải có mã hình vẽ hợp lệ, nếu rỗng thì bỏ qua (an toàn, tránh render minipage hình trống).
+                if (!isLinesMode(layoutMode) && !tikz.trim()) return c;
                 return { ...c, content: wrapChunkWithFigure(c.content, tikz, layoutMode) };
             });
+        }
+
+        // Áp dụng kẻ dòng làm bài (1/3 hoặc 1/2 bên phải) HÀNG LOẠT cho mọi câu Đúng-Sai, Trả lời ngắn,
+        // Tự luận đang có trong danh sách (không đụng tới trắc nghiệm 4 phương án - vốn đã kín chỗ với
+        // bảng A/B/C/D). Không ghi đè câu nào đã được gắn hình vẽ TikZ riêng để tránh mất công đã làm.
+        function bulkApplyLines() {
+            if (parsedChunks.length === 0) {
+                showToast("Chưa có câu nào - vui lòng Phân Tích trước!");
+                return;
+            }
+            const ratioMode = document.getElementById("bulkLinesRatio").value; // 'lines' (1/3) hoặc 'lines12' (1/2)
+            let applied = 0, skippedFigure = 0;
+            parsedChunks.forEach(c => {
+                if (c.type !== 'ex' && c.type !== 'bt') return;
+                const qType = classifyQuestionType(c.content);
+                if (qType !== 'tf' && qType !== 'sa' && qType !== 'general') return; // bỏ qua trắc nghiệm 4 phương án
+                const existingMode = chunkFigureLayouts[c.id];
+                const hasRealFigure = Object.prototype.hasOwnProperty.call(chunkFigureLayouts, c.id) && !isLinesMode(existingMode);
+                if (hasRealFigure) { skippedFigure++; return; } // đã gắn hình riêng - không ghi đè
+                chunkFigures[c.id] = '';
+                chunkFigureLayouts[c.id] = ratioMode;
+                refreshFigureBadge(c.id);
+                applied++;
+            });
+            const ratioLabel = ratioMode === 'lines12' ? '1/2' : '1/3';
+            showToast(applied > 0
+                ? `Đã áp dụng kẻ dòng ${ratioLabel} cho ${applied} câu Đúng-Sai/Trả lời ngắn/Tự luận${skippedFigure > 0 ? ` (giữ nguyên ${skippedFigure} câu đã gắn hình riêng)` : ''}!`
+                : "Không tìm thấy câu Đúng-Sai/Trả lời ngắn/Tự luận nào phù hợp!");
+        }
+
+        // Bỏ kẻ dòng đã áp dụng hàng loạt (chỉ xóa các câu đang ở chế độ 'lines'/'lines12', giữ nguyên
+        // mọi câu đã gắn hình vẽ TikZ thật để không làm mất công đã làm riêng cho câu đó).
+        function bulkClearLines() {
+            let cleared = 0;
+            Object.keys(chunkFigureLayouts).forEach(id => {
+                if (isLinesMode(chunkFigureLayouts[id])) {
+                    delete chunkFigureLayouts[id];
+                    delete chunkFigures[id];
+                    refreshFigureBadge(Number(id));
+                    cleared++;
+                }
+            });
+            showToast(cleared > 0 ? `Đã bỏ kẻ dòng hàng loạt cho ${cleared} câu!` : "Không có câu nào đang kẻ dòng hàng loạt để bỏ!");
         }
 
         function openKnowledgeModal() {

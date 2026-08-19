@@ -110,6 +110,14 @@
                             <i class="fa-solid fa-leaf text-fuchsia-500"></i> In tiết kiệm giấy
                         </label>
                     </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap"><i class="fa-solid fa-quote-left text-fuchsia-500 mr-1"></i>Thành ngữ footer:</span>
+                        <select id="topicMottoSelect" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1 outline-none font-semibold cursor-pointer max-w-[220px]" title="Chỉ áp dụng bố cục Dọc A4 (Phiếu học tập). Chọn 1 trong 20 câu thành ngữ/danh ngôn về ý chí học tập để hiển thị ở góc trái footer, hoặc tự gõ câu riêng.">
+                            <option value="" selected>-- Không hiển thị --</option>
+                            <option value="custom">✏️ Tự nhập...</option>
+                        </select>
+                        <input type="text" id="topicMottoCustom" placeholder="Gõ câu thành ngữ riêng..." class="hidden bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-56" title="Câu thành ngữ tùy chỉnh hiển thị ở góc trái footer, chỉ áp dụng bố cục Dọc A4 (Phiếu học tập)">
+                    </div>
                 </div>
 
                 <!-- Tùy chọn Trộn Đề (chỉ áp dụng cho Đề Thi 3 Phần) -->
@@ -308,6 +316,27 @@
                         </div>
                     </div>
                     <textarea id="pfOutput" rows="12" readonly placeholder="Bấm 'Tạo Prompt' để xem nội dung..." class="w-full border border-gray-300 rounded-lg p-2 text-xs font-mono bg-gray-50 custom-scrollbar outline-none resize-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Chèn hình vẽ TikZ song song cho 1 câu cụ thể (2/3 văn bản - 1/3 hình) -->
+    <div id="figureModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-draw-polygon text-fuchsia-600 mr-2"></i>Chèn Hình Vẽ TikZ Cho Câu <span id="figureModalChunkLabel" class="text-fuchsia-600"></span></h2>
+                <button onclick="closeFigureModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p class="text-xs text-gray-500 -mt-1">Dán mã <code>\begin{tikzpicture}...\end{tikzpicture}</code> (hoặc mã hình ảnh LaTeX khác) ở đây. Khi tạo file, riêng câu này sẽ tự động chuyển sang bố cục 2 cột song song: 2/3 bên trái là văn bản câu hỏi (kèm đáp án/lời giải), 1/3 bên phải là hình vẽ. Để trống rồi bấm "Xong" để bỏ hình đã gắn cho câu này.</p>
+                <div>
+                    <label class="text-xs font-bold text-gray-600 block mb-1">Mã TikZ / hình vẽ</label>
+                    <textarea id="figureInput" rows="10" placeholder="VD: \begin{tikzpicture}&#10;    \draw (0,0) -- (2,0) -- (1,1.5) -- cycle;&#10;\end{tikzpicture}" class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-fuchsia-400 resize-none custom-scrollbar"></textarea>
+                </div>
+                <div class="flex justify-between items-center">
+                    <button onclick="clearFigureInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa hình</button>
+                    <button onclick="closeFigureModal()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow">Xong</button>
                 </div>
             </div>
         </div>
@@ -758,6 +787,30 @@
             }
         ];
 
+        // --- 20 câu thành ngữ/danh ngôn về ý chí học tập, hiển thị tùy chọn ở footer Phiếu học tập ---
+        const STUDY_MOTTOS = [
+            "Học, học nữa, học mãi. – V.I. Lênin",
+            "Không có việc gì khó, chỉ sợ lòng không bền; Đào núi và lấp biển, quyết chí ắt làm nên. – Hồ Chí Minh",
+            "Đi một ngày đàng, học một sàng khôn.",
+            "Có công mài sắt, có ngày nên kim.",
+            "Kiến tha lâu cũng đầy tổ.",
+            "Thất bại là mẹ thành công.",
+            "Học thầy không tày học bạn.",
+            "Trên bước đường thành công không có dấu chân của kẻ lười biếng. – Lỗ Tấn",
+            "Đường đi khó, không khó vì ngăn sông cách núi mà khó vì lòng người ngại núi e sông. – Nguyễn Bá Học",
+            "Bể học vô bờ, lấy chuyên cần làm bến.",
+            "Kim cương không mài không sáng, con người không học không tài.",
+            "Nhất tự vi sư, bán tự vi sư.",
+            "Muốn biết phải hỏi, muốn giỏi phải học.",
+            "Ngọc kia chẳng giũa chẳng mài, cũng thành vô dụng cũng hoài ngọc đi.",
+            "Học vấn không có quê hương, nhưng người học phải có Tổ quốc. – Louis Pasteur",
+            "Học tập là hạt giống của kiến thức, kiến thức là hạt giống của hạnh phúc. – Ngạn ngữ Gruzia",
+            "Không thầy đố mày làm nên.",
+            "Dốt đến đâu học lâu cũng biết.",
+            "Người không học như ngọc không mài, như vàng không luyện.",
+            "Học tập là công việc suốt đời, hôm nay không học, mai không còn kịp."
+        ];
+
         function getTopicTemplate(id) {
             const idx = parseInt(id, 10);
             return topicTemplates[idx] || topicTemplates[0];
@@ -910,11 +963,20 @@
             return { body, solutionCount, total: chunks.length };
         }
 
-        const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle, compactPrint) => {
+        const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle, compactPrint, mottoText) => {
             const tpl = getTopicTemplate(templateId);
             const isLandscape = String(layout) === '1';
             const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - 0969068849";
             const isGridStyle = String(writingStyle) === '1';
+            // Câu thành ngữ/danh ngôn về ý chí học tập ở footer - chỉ áp dụng bố cục Dọc A4 (in Phiếu học tập),
+            // không hiển thị ở bố cục Ngang (trình chiếu).
+            const mottoSafe = escapeLatex(mottoText);
+            const footerMottoLine = (!isLandscape && mottoSafe) ? `\\fancyfoot[L]{\\footnotesize\\itshape "${mottoSafe}"}` : "";
+            // Có thành ngữ hiển thị -> đánh số trang dịch sang góc phải (tránh đè lên thành ngữ ở góc trái);
+            // không có (hoặc bố cục Ngang không áp dụng thành ngữ) -> giữ đánh số trang ở giữa như trước.
+            const pageNumberFooter = footerMottoLine
+                ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage}"
+                : "\\fancyfoot[C]{\\small\\sffamily Trang \\thepage}";
 
             // Phần trống để học sinh làm bài, luôn đẩy xuống cuối trang bằng 1 lần \vspace*{\fill}
             // (không dùng \vspace*{\fill} lặp trong từng dòng như trước - dễ gây mất dòng kẻ).
@@ -1137,7 +1199,8 @@ ${smartPresentEnv}
 \\fancyhf{}
 \\fancyhead[L]{\\small\\sffamily\\bfseries ${tpl.accentIcon}\\ PHIẾU HỌC TẬP \\& CHUYÊN ĐỀ TOÁN HỌC}
 \\fancyhead[R]{\\small\\sffamily\\color{${tpl.primary}!60!${tpl.mixWith}} GV: ${teacherSafe}}
-\\fancyfoot[C]{\\small\\sffamily Trang \\thepage}
+${pageNumberFooter}
+${footerMottoLine}
 \\renewcommand{\\headrulewidth}{0.5pt}
 \\renewcommand{\\footrulewidth}{0.4pt}
 \\setlength{\\headheight}{16pt}`;
@@ -1242,7 +1305,26 @@ ${smartPresentEnv}
 \\end{center}
 \\vfill`;
 
+        // Đổ 20 câu thành ngữ vào select (chèn trước lựa chọn "Tự nhập...") + hiện/ẩn ô gõ tùy chỉnh
+        (function initMottoSelect() {
+            const sel = document.getElementById('topicMottoSelect');
+            const customOpt = sel.querySelector('option[value="custom"]');
+            STUDY_MOTTOS.forEach((motto, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = motto.length > 50 ? motto.slice(0, 50) + '…' : motto;
+                sel.insertBefore(opt, customOpt);
+            });
+            sel.addEventListener('change', function() {
+                document.getElementById('topicMottoCustom').classList.toggle('hidden', this.value !== 'custom');
+            });
+        })();
+
         let parsedChunks = [];
+        // Mã TikZ/hình vẽ được gắn riêng cho từng câu (khóa = chunk.id) - khi có, câu đó sẽ được tạo
+        // ở bố cục 2 cột song song: 2/3 văn bản (trái), 1/3 hình vẽ (phải).
+        let chunkFigures = {};
+        let currentFigureChunkId = null;
 
         // File upload handling (hỗ trợ chọn nhiều file .tex/.txt hoặc cả thư mục)
         function readFileAsText(file) {
@@ -1427,6 +1509,7 @@ ${smartPresentEnv}
             const container = document.getElementById("previewContainer");
             container.innerHTML = "";
             parsedChunks = [];
+            chunkFigures = {}; // reset hình vẽ đã gắn - id chunk sẽ được đánh số lại từ đầu mỗi lần phân tích
             const filterInputEl = document.getElementById('chunkFilterInput');
             if (filterInputEl) filterInputEl.value = '';
             const filterClearEl = document.getElementById('chunkFilterClear');
@@ -1476,6 +1559,13 @@ ${smartPresentEnv}
                 chunk.title = title;
                 chunk.searchText = `${title} ${chunk.id + 1} ${chunk.content}`.toLowerCase();
 
+                // Nút gắn hình vẽ TikZ song song - chỉ áp dụng cho câu hỏi/bài tập (ex/bt), không áp dụng ở chế độ Gom Hình Vẽ.
+                const hasFigure = !!(chunkFigures[chunk.id] && chunkFigures[chunk.id].trim());
+                const figureBtnHtml = mode !== 'tikz' ? `
+                    <button type="button" class="figure-btn flex-shrink-0 mt-1 w-7 h-7 flex items-center justify-center rounded transition-colors ${hasFigure ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-gray-300 hover:text-fuchsia-500 hover:bg-gray-100'}" data-chunk-id="${chunk.id}" title="Chèn hình vẽ TikZ song song cho câu này (2/3 văn bản bên trái - 1/3 hình vẽ bên phải)">
+                        <i class="fa-solid fa-draw-polygon"></i>
+                    </button>` : '';
+
                 let div = document.createElement("div");
                 div.className = "chunk-item flex items-start gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:border-blue-400 transition-colors cursor-pointer shadow-sm";
                 div.setAttribute('data-chunk-search', chunk.searchText);
@@ -1487,6 +1577,7 @@ ${smartPresentEnv}
                         <div class="font-bold text-sm text-gray-800 mb-1"><i class="fa-solid fa-code text-blue-500 mr-1"></i>${title}</div>
                         <div class="text-xs text-gray-500 font-mono bg-gray-50 p-2 rounded line-clamp-3 overflow-hidden text-ellipsis">${previewText}</div>
                     </label>
+                    ${figureBtnHtml}
                 `;
                 container.appendChild(div);
 
@@ -1494,6 +1585,15 @@ ${smartPresentEnv}
                     chunk.selected = e.target.checked;
                     updateSelectionCount();
                 });
+
+                const figureBtn = div.querySelector('.figure-btn');
+                if (figureBtn) {
+                    figureBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openFigureModal(chunk.id);
+                    });
+                }
             });
             updateSelectionCount();
             showToast(`Đã tìm thấy ${count} mục hợp lệ!`);
@@ -1505,7 +1605,9 @@ ${smartPresentEnv}
             let successMsg = "Tạo mã LaTeX thành công!";
 
             // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
-            const selectedChunks = getVisibleSelectedChunks();
+            // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu - chuyển câu đó
+            // sang bố cục 2 cột song song (2/3 văn bản - 1/3 hình vẽ).
+            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks());
             if (selectedChunks.length === 0) {
                 showToast(getActiveFilterText()
                     ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
@@ -1563,6 +1665,10 @@ ${smartPresentEnv}
 
                 const topicMinimalHeader = document.getElementById("topicMinimalHeader").checked;
                 const topicCompactPrint = document.getElementById("topicCompactPrint").checked;
+                const topicMottoSelectVal = document.getElementById("topicMottoSelect").value;
+                const topicMotto = topicMottoSelectVal === "" ? ""
+                    : topicMottoSelectVal === "custom" ? document.getElementById("topicMottoCustom").value
+                    : (STUDY_MOTTOS[parseInt(topicMottoSelectVal, 10)] || "");
                 const topicStartPageRaw = document.getElementById("topicStartPage").value;
                 const topicStartPageNum = parseInt(topicStartPageRaw, 10);
                 const topicStartPage = (topicStartPageRaw !== "" && !isNaN(topicStartPageNum) && topicStartPageNum > 0) ? topicStartPageNum : null;
@@ -1594,7 +1700,7 @@ ${smartPresentEnv}
                 const knowledgeBox = buildKnowledgeBox(topicTpl, topicLayout === '1');
 
                 let finalBody = pageStartBlock + getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher, topicMinimalHeader, topicLesson) + "\n\n" + knowledgeBox + "\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
-                output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle, topicCompactPrint) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
+                output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle, topicCompactPrint, topicMotto) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
 
                 if (smartPresentActive) {
                     successMsg = `Đã tạo trình chiếu thông minh: ${smartResult.total} câu hỏi, ${smartResult.solutionCount} câu có liên kết tới lời giải!`;
@@ -1928,6 +2034,78 @@ ${smartPresentEnv}
             const modal = document.getElementById("promptModal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
+        }
+
+        function openFigureModal(chunkId) {
+            currentFigureChunkId = chunkId;
+            document.getElementById("figureModalChunkLabel").textContent = "#" + (chunkId + 1);
+            document.getElementById("figureInput").value = chunkFigures[chunkId] || "";
+            const modal = document.getElementById("figureModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        // Lưu ngay khi đóng modal (không cần nút "Lưu" riêng) - để trống thì coi như bỏ hình đã gắn.
+        function closeFigureModal() {
+            if (currentFigureChunkId !== null) {
+                const val = document.getElementById("figureInput").value.trim();
+                if (val) {
+                    chunkFigures[currentFigureChunkId] = val;
+                } else {
+                    delete chunkFigures[currentFigureChunkId];
+                }
+                refreshFigureBadge(currentFigureChunkId);
+            }
+            currentFigureChunkId = null;
+            const modal = document.getElementById("figureModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function clearFigureInput() {
+            document.getElementById("figureInput").value = "";
+            showToast("Đã xóa hình vẽ đã gắn cho câu này!");
+        }
+
+        // Cập nhật màu/biểu tượng nút gắn hình cho đúng chunk vừa lưu, không cần render lại toàn bộ danh sách.
+        function refreshFigureBadge(chunkId) {
+            const btn = document.querySelector(`.figure-btn[data-chunk-id="${chunkId}"]`);
+            if (!btn) return;
+            const hasFigure = !!(chunkFigures[chunkId] && chunkFigures[chunkId].trim());
+            btn.classList.toggle('bg-fuchsia-100', hasFigure);
+            btn.classList.toggle('text-fuchsia-600', hasFigure);
+            btn.classList.toggle('text-gray-300', !hasFigure);
+            btn.classList.toggle('hover:text-fuchsia-500', !hasFigure);
+            btn.classList.toggle('hover:bg-gray-100', !hasFigure);
+        }
+
+        // Tách \begin{ex/bt}[...]...\end{ex/bt} thành (thẻ mở, thân, thẻ đóng) rồi bọc thân câu hỏi vào
+        // 2 minipage song song: 2/3\linewidth văn bản (trái) - 1/3\linewidth hình vẽ TikZ (phải).
+        // Nếu nội dung không đúng khuôn dạng \begin{ex|bt}...\end{ex|bt} thì trả về nguyên văn (an toàn).
+        function wrapChunkWithFigure(content, tikzCode) {
+            const m = content.match(/^(\\begin\{(ex|bt)\}(?:\[[^\]]*\])?)([\s\S]*)(\\end\{\2\})\s*$/);
+            if (!m) return content;
+            const [, openTag, , body, closeTag] = m;
+            const columns = `
+\\begin{minipage}[t]{0.64\\linewidth}
+${body.trim()}
+\\end{minipage}\\hfill
+\\begin{minipage}[t]{0.30\\linewidth}
+\\centering
+${tikzCode.trim()}
+\\end{minipage}
+`;
+            return openTag + columns + closeTag;
+        }
+
+        // Áp dụng hình vẽ đã gắn (nếu có) cho từng câu trong danh sách, trả về mảng MỚI (không sửa chunk gốc)
+        // - dùng chung pattern với applyLevelClassification() để không ảnh hưởng các bước xử lý khác.
+        function applyChunkFigures(chunks) {
+            return chunks.map(c => {
+                const tikz = chunkFigures[c.id];
+                if (!tikz || !tikz.trim() || (c.type !== 'ex' && c.type !== 'bt')) return c;
+                return { ...c, content: wrapChunkWithFigure(c.content, tikz) };
+            });
         }
 
         function openKnowledgeModal() {

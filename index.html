@@ -48,6 +48,9 @@
                     <button onclick="openPromptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap">
                         <i class="fa-solid fa-robot"></i> Tạo Prompt AI
                     </button>
+                    <button onclick="openKnowledgeModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap" title="Thêm phần Kiến Thức Trọng Tâm vào đầu Phiếu Học Tập / Chuyên Đề (chế độ Chuyên Đề & Phiếu Học Tập)">
+                        <i class="fa-solid fa-lightbulb"></i> Kiến Thức Trọng Tâm
+                    </button>
                 </div>
             </div>
 
@@ -85,7 +88,8 @@
                         </select>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <input type="text" id="topicTitleInput" placeholder="Tên chuyên đề..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-32" title="Tên chuyên đề hiển thị ở trang/slide đầu tiên">
+                        <input type="text" id="topicTitleInput" placeholder="Tên chủ đề..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên CHỦ ĐỀ (mục lớn) hiển thị ở trang/slide đầu tiên">
+                        <input type="text" id="topicLessonInput" placeholder="Tên bài..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên BÀI (mục nhỏ, riêng với Chủ đề) hiển thị nổi bật dạng khung màu ngay dưới Chủ đề. Để trống nếu không cần">
                         <input type="text" id="topicTeacherInput" placeholder="Tên giáo viên..." class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-28" title="Tên giáo viên hiển thị ở trang/slide đầu tiên và đầu trang">
                         <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Nhận diện mức độ (Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao) từ mã ID dạng [xDyVz-n] có trong đề (z=1..4 là mức độ). Nếu bật, các câu có ID sẽ được sắp xếp từ mức độ nhỏ đến lớn và in kèm nhãn mức độ.">
                             <input type="checkbox" id="topicClassifyLevel" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
@@ -94,6 +98,16 @@
                         <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Chỉ áp dụng khi chọn bố cục Ngang 16:9. Tách câu hỏi và lời giải ra các trang riêng: nhãn 'Bài N.' ở trang câu hỏi là 1 liên kết bấm vào để nhảy tới trang lời giải, và ngược lại nhãn lời giải bấm vào sẽ quay về đúng câu hỏi. Chỉ vùng nhãn mới bấm được, không phải cả trang.">
                             <input type="checkbox" id="topicSmartPresent" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
                             <i class="fa-solid fa-diagram-project text-fuchsia-500"></i> Trình chiếu thông minh
+                        </label>
+                        <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Nếu bật: đầu trang/slide chỉ in Tên Chủ đề, Bài - bỏ tên trường, tên GV và các ô Họ tên/Lớp/Buổi. Nếu tắt: giữ nguyên mẫu đầy đủ mặc định.">
+                            <input type="checkbox" id="topicMinimalHeader" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                            <i class="fa-solid fa-heading text-fuchsia-500"></i> Chỉ ghi Tên Chủ đề/Bài
+                        </label>
+                        <span class="text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1"><i class="fa-solid fa-hashtag text-fuchsia-500 mr-1"></i>Trang bắt đầu:</span>
+                        <input type="number" id="topicStartPage" min="1" placeholder="Mặc định 1" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none p-1 w-20" title="Số trang đầu tiên của tài liệu sẽ được đánh số bắt đầu từ đây. Để trống để đánh số như mặc định (bắt đầu từ trang 1).">
+                        <label class="flex items-center gap-1 text-xs font-bold text-fuchsia-950 whitespace-nowrap ml-1 cursor-pointer" title="Chỉ áp dụng bố cục Dọc A4 (Phiếu học tập). Thu hẹp lề còn khoảng 0.8-1cm (thay vì 2cm mặc định) để in được nhiều nội dung hơn trên mỗi trang, giảm số trang in - vẫn nằm trong lề in được của hầu hết máy in gia đình/văn phòng (không phải in tràn lề/borderless).">
+                            <input type="checkbox" id="topicCompactPrint" class="w-3.5 h-3.5 text-fuchsia-600 bg-white border-fuchsia-300 rounded focus:ring-fuchsia-500 cursor-pointer">
+                            <i class="fa-solid fa-leaf text-fuchsia-500"></i> In tiết kiệm giấy
                         </label>
                     </div>
                 </div>
@@ -299,6 +313,27 @@
         </div>
     </div>
 
+    <!-- Modal: Kiến Thức Trọng Tâm cho Phiếu Học Tập / Chuyên Đề -->
+    <div id="knowledgeModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-lightbulb text-blue-600 mr-2"></i>Kiến Thức Trọng Tâm</h2>
+                <button onclick="closeKnowledgeModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p class="text-xs text-gray-500 -mt-1">Dán/gõ phần lý thuyết cốt lõi (định nghĩa, công thức, phương pháp giải...) ở đây. Khi bấm "Tạo File Main.tex" ở chế độ <strong>Chuyên Đề & Phiếu Học Tập</strong>, nội dung này sẽ tự động được chèn vào đầu tài liệu (sau Tên bài, trước câu hỏi đầu tiên) trong 1 khung nổi bật - không cần dán riêng vào ô "Nhập Mã Nguồn". Để trống nếu không cần phần này.</p>
+                <div>
+                    <label class="text-xs font-bold text-gray-600 block mb-1">Nội dung (hỗ trợ cú pháp LaTeX, công thức đặt trong $...$)</label>
+                    <textarea id="knowledgeInput" rows="10" placeholder="VD: Định nghĩa hàm số bậc hai... Công thức tính đỉnh: $x_0 = \dfrac{-b}{2a}$..." class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-400 resize-none custom-scrollbar"></textarea>
+                </div>
+                <div class="flex justify-between items-center">
+                    <button onclick="clearKnowledgeInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa nội dung</button>
+                    <button onclick="closeKnowledgeModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow">Xong</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- DATA PREAMBLE ---
         const tikzPreamble = `\\documentclass[12pt,a4paper]{article}
@@ -368,7 +403,7 @@
 %   2 = IN ĐỀ + ĐÁP ÁN + LỜI GIẢI  (hiện đầy đủ đáp án và lời giải chi tiết)
 % ============================================================
 \\def\\dapanmode{${dapanMode}}
-\\ifcase\\dapanmode
+\\ifcase\\dapanmode\\relax
     \\andapan\\anloigiai
 \\or
     \\hienthidapan\\anloigiai
@@ -386,17 +421,17 @@
 }
 
 \\newcommand{\\choice}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.48\\linewidth}@{}p{0.48\\linewidth}@{}}
-        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[-1pt]
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.47\\linewidth}@{\\hspace{4mm}}p{0.47\\linewidth}@{}}
+        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[7pt]
         \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choicefour}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}}
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{}}
         \\textbf{A.}~#1 & \\textbf{B.}~#2 & \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choiceone}[4]{
     \\begin{enumerate}[label=\\textbf{\\Alph*.},leftmargin=9mm,labelsep=2mm,itemsep=0pt,topsep=2pt]
@@ -557,7 +592,7 @@
 
 \\newbox\\solbox
 \\newcommand{\\loigiai}[2][]{%
-    \\ifcase\\solmode
+    \\ifcase\\solmode\\relax
     \\or
         \\setbox\\solbox=\\vbox{\\parindent=0pt\\hsize=\\linewidth #2}%
         \\pgfmathsetmacro{\\numlines}{int(max(2, \\ht\\solbox/18pt + 1))}%
@@ -580,17 +615,17 @@
 
 % --- Hỗ trợ tự động khi đề có đủ 3 loại câu: trắc nghiệm, đúng-sai, trả lời ngắn ---
 \\newcommand{\\choice}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.48\\linewidth}@{}p{0.48\\linewidth}@{}}
-        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[-1pt]
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.47\\linewidth}@{\\hspace{4mm}}p{0.47\\linewidth}@{}}
+        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[7pt]
         \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choicefour}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}}
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{}}
         \\textbf{A.}~#1 & \\textbf{B.}~#2 & \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choiceone}[4]{
     \\begin{enumerate}[label=\\textbf{\\Alph*.},leftmargin=9mm,labelsep=2mm,itemsep=0pt,topsep=2pt]
@@ -611,10 +646,10 @@
     \\end{enumerate}
 }
 \\newcommand{\\itemch}{\\item}
-\\newcommand{\\True}{\\ifcase\\solmode \\or \\or \\textcolor{green!50!black}{\\faCheckCircle}\\;\\fi}
+\\newcommand{\\True}{\\ifcase\\solmode\\relax \\or \\or \\textcolor{green!50!black}{\\faCheckCircle}\\;\\fi}
 \\newcommand{\\shortans}[2][]{%
     \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }%
-    \\ifcase\\solmode
+    \\ifcase\\solmode\\relax
         \\makebox[4cm]{\\dotfill}%
     \\or
         \\makebox[4cm]{\\dotfill}%
@@ -739,13 +774,15 @@
         }
 
         // ============ TỰ ĐỘNG NHẬN DIỆN & CHIA PHẦN (Phiếu học tập / Tự luận / Trình chiếu) ============
-        // Nếu đề được chọn có đủ từ 2 trong 3 loại câu (trắc nghiệm, đúng-sai, trả lời ngắn),
-        // tự động chia thành các \section chuẩn như định dạng "Đề Thi 3 Phần", thay vì nối liền một mạch.
+        // Nhận diện đủ 4 loại câu: Trắc nghiệm 1 đáp án, Đúng-Sai, Trả lời ngắn, Tự luận (câu không thuộc
+        // 3 loại còn lại - dùng \loigiai tự do, không \choice/\choiceTF/\shortans). Nếu đề được chọn có đủ
+        // từ 2 trong 4 loại câu này, tự động chia thành các \section riêng biệt (PHẦN I-IV) để phiếu học tập
+        // nhận dạng rõ ràng từng dạng, thay vì nối liền một mạch.
         function classifyQuestionType(content) {
             if (content.includes('\\choiceTF')) return 'tf';
             if (/\\choice(four|one)?\s*\{/.test(content)) return 'mc';
             if (content.includes('\\shortans')) return 'sa';
-            return 'general';
+            return 'general'; // Tự luận: không thuộc 3 dạng trên
         }
 
         function buildAutoSections(selectedChunks, isLandscape) {
@@ -753,7 +790,8 @@
             selectedChunks.forEach(c => {
                 buckets[classifyQuestionType(c.content)].push(c.content);
             });
-            const typesPresent = ['mc', 'tf', 'sa'].filter(k => buckets[k].length > 0).length;
+            // Đếm cả 4 loại (kể cả Tự luận) khi quyết định có nên tự động chia mục hay không.
+            const typesPresent = ['mc', 'tf', 'sa', 'general'].filter(k => buckets[k].length > 0).length;
             if (typesPresent < 2) {
                 // Không đủ đa dạng để tự chia phần -> để nguyên thứ tự gốc như trước đây
                 return null;
@@ -872,10 +910,10 @@
             return { body, solutionCount, total: chunks.length };
         }
 
-        const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle) => {
+        const getTopicPreamble = (solMode, templateId, layout, teacherName, writingStyle, compactPrint) => {
             const tpl = getTopicTemplate(templateId);
             const isLandscape = String(layout) === '1';
-            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - NHC";
+            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - 0969068849";
             const isGridStyle = String(writingStyle) === '1';
 
             // Phần trống để học sinh làm bài, luôn đẩy xuống cuối trang bằng 1 lần \vspace*{\fill}
@@ -888,9 +926,14 @@
     \\vspace*{\\fill}
     \\foreach \\n in {1,...,12} {\\noindent\\textcolor{gray!15}{\\rule{\\linewidth}{0.2pt}}\\par\\vspace{0.45cm}}`;
 
+            // Chế độ "In tiết kiệm giấy" (chỉ áp dụng bố cục Dọc A4 - Phiếu học tập): thu hẹp lề gần sát mép
+            // nhất có thể mà hầu hết máy in gia đình/văn phòng vẫn in được (không phải in tràn lề/borderless),
+            // dùng includeheadfoot để đầu/chân trang không bị chèn ra ngoài lề hoặc đè lên nội dung.
             const geometryLine = isLandscape
                 ? "\\usepackage[paperwidth=33.867cm,paperheight=19.05cm,margin=1.8cm,headsep=6mm,footskip=8mm]{geometry}"
-                : "\\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm,headsep=6mm,footskip=8mm]{geometry}";
+                : (compactPrint
+                    ? "\\usepackage[includeheadfoot,left=0.8cm,right=0.8cm,top=1cm,bottom=1cm,headsep=3mm,footskip=5mm]{geometry}"
+                    : "\\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm,headsep=6mm,footskip=8mm]{geometry}");
 
             const fontSizeBlock = isLandscape ? `
 % --- Phóng to cỡ chữ toàn tài liệu cho phù hợp trình chiếu (không cần gói extsizes) ---
@@ -1002,7 +1045,7 @@ ${smartPresentEnv}
 
 \\newbox\\solbox
 \\newcommand{\\loigiai}[2][]{%
-    \\ifcase\\solmode
+    \\ifcase\\solmode\\relax
     \\or${isLandscape ? "" : `
         \\setbox\\solbox=\\vbox{\\parindent=0pt\\hsize=\\linewidth #2}%
         \\pgfmathsetmacro{\\numlines}{int(max(2, \\ht\\solbox/18pt + 1))}%
@@ -1025,17 +1068,17 @@ ${smartPresentEnv}
 
 % --- Hỗ trợ tự động khi đề có đủ 3 loại câu: trắc nghiệm, đúng-sai, trả lời ngắn ---
 \\newcommand{\\choice}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.48\\linewidth}@{}p{0.48\\linewidth}@{}}
-        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[-1pt]
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.47\\linewidth}@{\\hspace{4mm}}p{0.47\\linewidth}@{}}
+        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[7pt]
         \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choicefour}[4]{
-    \\par\\smallskip\\noindent
-    \\begin{tabular}{@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}p{0.24\\linewidth}@{}}
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{\\hspace{3mm}}p{0.22\\linewidth}@{}}
         \\textbf{A.}~#1 & \\textbf{B.}~#2 & \\textbf{C.}~#3 & \\textbf{D.}~#4
-    \\end{tabular}\\par
+    \\end{tabular}\\par\\smallskip
 }
 \\newcommand{\\choiceone}[4]{
     \\begin{enumerate}[label=\\textbf{\\Alph*.},leftmargin=9mm,labelsep=2mm,itemsep=0pt,topsep=2pt]
@@ -1056,10 +1099,10 @@ ${smartPresentEnv}
     \\end{enumerate}
 }
 \\newcommand{\\itemch}{\\item}
-\\newcommand{\\True}{\\ifcase\\solmode \\or \\or \\textcolor{${tpl.primary}!55!${tpl.mixWith}}{\\faCheckCircle}\\;\\fi}
+\\newcommand{\\True}{\\ifcase\\solmode\\relax \\or \\or \\textcolor{${tpl.primary}!55!${tpl.mixWith}}{\\faCheckCircle}\\;\\fi}
 \\newcommand{\\shortans}[2][]{%
     \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }%
-    \\ifcase\\solmode
+    \\ifcase\\solmode\\relax
         \\makebox[4cm]{\\dotfill}%
     \\or
         \\makebox[4cm]{\\dotfill}%
@@ -1094,31 +1137,71 @@ ${smartPresentEnv}
 \\fancyhf{}
 \\fancyhead[L]{\\small\\sffamily\\bfseries ${tpl.accentIcon}\\ PHIẾU HỌC TẬP \\& CHUYÊN ĐỀ TOÁN HỌC}
 \\fancyhead[R]{\\small\\sffamily\\color{${tpl.primary}!60!${tpl.mixWith}} GV: ${teacherSafe}}
-\\fancyfoot[C]{\\small\\sffamily Trang \\thepage/\\pageref{LastPage}}
+\\fancyfoot[C]{\\small\\sffamily Trang \\thepage}
 \\renewcommand{\\headrulewidth}{0.5pt}
 \\renewcommand{\\footrulewidth}{0.4pt}
 \\setlength{\\headheight}{16pt}`;
         };
 
-        const getTopicHeader = (templateId, layout, topicTitle, teacherName) => {
+        const getTopicHeader = (templateId, layout, topicTitle, teacherName, minimalHeader, lessonName) => {
             const tpl = getTopicTemplate(templateId);
             const isLandscape = String(layout) === '1';
-            const titleSafe = escapeLatex(topicTitle) || "LUYỆN TẬP TOÁN HỌC";
-            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - NHC";
+            // Không có fallback mặc định nữa: để trống Tên chủ đề thì KHÔNG in dòng "CHUYÊN ĐỀ: ..." trong phiếu.
+            const titleSafe = escapeLatex(topicTitle);
+            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - 0969068849";
+            const lessonSafe = escapeLatex(lessonName);
+            const badgeText = tpl.dark ? "black" : "white";
+            const badgeCore = `\\bfseries\\sffamily\\colorbox{${tpl.primary}}{\\textcolor{${badgeText}}{\\ \\faBookOpen\\ BÀI: ${lessonSafe}\\ }}`;
+            const titleLineBig = `{\\Huge\\bfseries\\sffamily\\color{${tpl.primary}!85!${tpl.mixWith}}CHUYÊN ĐỀ: ${titleSafe}}`;
+            const titleLineSmall = `{\\large\\bfseries\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}\\ CHUYÊN ĐỀ: ${titleSafe}}`;
 
             if (isLandscape) {
+                if (minimalHeader) {
+                    // Chế độ tối giản: chỉ in Chủ đề/Bài (nếu có), bỏ tên trường, GV, ô Họ tên/Lớp/Buổi.
+                    const lines = [`{\\Huge\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}}`];
+                    if (titleSafe) lines.push(titleLineBig);
+                    if (lessonSafe) lines.push(`{\\Large ${badgeCore}}`);
+                    return `\\begin{center}
+    \\vspace*{2.2cm}
+    ${lines.join('\\\\[0.6cm]\n    ')}
+\\end{center}
+\\vfill`;
+                }
                 // Trang bìa cỡ lớn, canh giữa, dành cho trình chiếu - trang câu hỏi đầu tiên
                 // sẽ tự \clearpage sang trang mới (đã xử lý trong môi trường ex/bt).
+                const topLines = [`{\\Huge\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}}`];
+                if (titleSafe) topLines.push(titleLineBig);
+                if (lessonSafe) topLines.push(`{\\Large ${badgeCore}}`);
                 return `\\begin{center}
     \\vspace*{1.5cm}
-    {\\Huge\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}}\\\\[0.6cm]
-    {\\Huge\\bfseries\\sffamily\\color{${tpl.primary}!85!${tpl.mixWith}}CHUYÊN ĐỀ: ${titleSafe}}\\\\[0.8cm]
+    ${topLines.join('\\\\[0.6cm]\n    ')}\\\\[0.8cm]
     {\\LARGE\\sffamily GV: ${teacherSafe}}\\\\[0.5cm]
     {\\Large\\sffamily TRƯỜNG THPT NGUYỄN HỮU CẢNH -- TỔ TOÁN}\\\\[1.5cm]
     {\\Large\\faUser\\ Họ và tên: \\dotfill}\\\\[1cm]
     {\\Large\\faUsers\\ Lớp: \\makebox[5cm]{\\dotfill} \\quad \\faClock\\ Buổi: \\makebox[4cm]{\\dotfill}}
 \\end{center}
 \\vfill`;
+            }
+
+            if (minimalHeader) {
+                // Chế độ tối giản: chỉ in Chủ đề/Bài (nếu có), bỏ tên trường, GV, ô Họ tên/Lớp/Buổi/Đánh giá.
+                const lines = [];
+                lines.push(titleSafe ? titleLineSmall : `{\\large\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}}`);
+                if (lessonSafe) lines.push(`{${badgeCore}}`);
+                return `\\begin{center}
+    ${lines.join('\\\\[4pt]\n    ')}
+\\end{center}
+\\vspace{8pt}`;
+            }
+
+            // Khối "CHUYÊN ĐỀ" + huy hiệu "BÀI" - chỉ in khi người dùng có nhập tương ứng.
+            let titleAndLesson = "";
+            if (titleSafe && lessonSafe) {
+                titleAndLesson = `\\vspace{2pt}\n        ${titleLineSmall}\\par\\vspace{4pt}\n        {${badgeCore}}`;
+            } else if (titleSafe) {
+                titleAndLesson = `\\vspace{2pt}\n        ${titleLineSmall}`;
+            } else if (lessonSafe) {
+                titleAndLesson = `\\vspace{4pt}\n        {${badgeCore}}`;
             }
 
             return `\\begin{tcolorbox}[
@@ -1128,9 +1211,8 @@ ${smartPresentEnv}
     \\begin{minipage}[t]{0.55\\textwidth}
         \\sffamily
         {\\bfseries TRƯỜNG THPT NGUYỄN HỮU CẢNH}\\par
-        {\\small TỔ TOÁN - GV: ${teacherSafe}}\\par
-        \\vspace{2pt}
-        {\\large\\bfseries\\color{${tpl.primary}!80!${tpl.mixWith}}${tpl.accentIcon}\\ CHUYÊN ĐỀ: ${titleSafe}}
+        {\\small Thầy ${teacherSafe}}\\par
+        ${titleAndLesson}
     \\end{minipage}
     \\hfill
     \\begin{minipage}[t]{0.42\\textwidth}
@@ -1475,8 +1557,16 @@ ${smartPresentEnv}
                 const topicLayout = document.getElementById("topicLayout").value;
                 const topicWritingStyle = document.getElementById("topicWritingStyle").value;
                 const topicTitle = document.getElementById("topicTitleInput").value;
+                const topicLesson = document.getElementById("topicLessonInput").value;
                 const topicTeacher = document.getElementById("topicTeacherInput").value;
-                const topicFooter = (topicLayout === '1') ? topicLandscapeFooter : examFooter;
+                const topicFooter = (topicLayout === '1') ? topicLandscapeFooter : "";
+
+                const topicMinimalHeader = document.getElementById("topicMinimalHeader").checked;
+                const topicCompactPrint = document.getElementById("topicCompactPrint").checked;
+                const topicStartPageRaw = document.getElementById("topicStartPage").value;
+                const topicStartPageNum = parseInt(topicStartPageRaw, 10);
+                const topicStartPage = (topicStartPageRaw !== "" && !isNaN(topicStartPageNum) && topicStartPageNum > 0) ? topicStartPageNum : null;
+                const pageStartBlock = topicStartPage ? `\\setcounter{page}{${topicStartPage}}\n\n` : "";
 
                 const classifyByLevel = document.getElementById("topicClassifyLevel").checked;
                 let topicChunks = selectedChunks;
@@ -1500,8 +1590,11 @@ ${smartPresentEnv}
                     bodyContent = autoSectionsTopic !== null ? autoSectionsTopic : topicChunks.map(c => c.content).join("\n\n");
                 }
 
-                let finalBody = getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher) + "\n\n\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
-                output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
+                const topicTpl = getTopicTemplate(topicTemplateId);
+                const knowledgeBox = buildKnowledgeBox(topicTpl, topicLayout === '1');
+
+                let finalBody = pageStartBlock + getTopicHeader(topicTemplateId, topicLayout, topicTitle, topicTeacher, topicMinimalHeader, topicLesson) + "\n\n" + knowledgeBox + "\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n" + bodyContent + "\n\n" + topicFooter;
+                output = getTopicPreamble(topicSolMode, topicTemplateId, topicLayout, topicTeacher, topicWritingStyle, topicCompactPrint) + "\n\\begin{document}\n\n" + finalBody + "\n\n\\end{document}";
 
                 if (smartPresentActive) {
                     successMsg = `Đã tạo trình chiếu thông minh: ${smartResult.total} câu hỏi, ${smartResult.solutionCount} câu có liên kết tới lời giải!`;
@@ -1518,6 +1611,9 @@ ${smartPresentEnv}
                     successMsg = "Không tìm thấy câu nào có ID hợp lệ dạng [...Vz-n] để phân mức, giữ nguyên thứ tự!";
                 } else if (autoSectionsTopic !== null) {
                     successMsg = "Đã nhận diện đủ các loại câu, tự động chia phần theo định dạng chuẩn!";
+                }
+                if (knowledgeBox) {
+                    successMsg += " Đã chèn phần Kiến Thức Trọng Tâm vào đầu tài liệu.";
                 }
             }
 
@@ -1832,6 +1928,43 @@ ${smartPresentEnv}
             const modal = document.getElementById("promptModal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
+        }
+
+        function openKnowledgeModal() {
+            const modal = document.getElementById("knowledgeModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeKnowledgeModal() {
+            const modal = document.getElementById("knowledgeModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function clearKnowledgeInput() {
+            document.getElementById("knowledgeInput").value = "";
+            showToast("Đã xóa nội dung Kiến Thức Trọng Tâm!");
+        }
+
+        // Bọc nội dung Kiến Thức Trọng Tâm vào 1 tcolorbox theo đúng màu mẫu (tpl) đang chọn,
+        // dùng chung phong cách với khung "Lời giải chi tiết" để đồng bộ hình ảnh trong tài liệu.
+        function buildKnowledgeBox(tpl, isLandscape) {
+            const raw = document.getElementById("knowledgeInput").value.trim();
+            if (!raw) return "";
+            const pageBreak = isLandscape ? "\\clearpage\n" : "";
+            return `${pageBreak}\\begin{tcolorbox}[
+    enhanced,breakable,colback=${tpl.solBoxBg},colframe=${tpl.primary}!70!${tpl.mixWith},
+    title={\\faLightbulb\\quad KIẾN THỨC TRỌNG TÂM},fonttitle=\\bfseries,
+    boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+    before skip=8pt,after skip=12pt,
+    coltitle=${tpl.dark ? "black" : "white"},
+    boxed title style={colback=${tpl.primary}!80!${tpl.mixWith},boxrule=0pt}
+]
+${raw}
+\\end{tcolorbox}
+
+`;
         }
 
         function generateWorksheetPrompt() {

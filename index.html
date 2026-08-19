@@ -129,10 +129,11 @@
                 <!-- Tùy chọn Trộn Đề (chỉ áp dụng cho Đề Thi 3 Phần) -->
                 <div id="examMixContainer" class="hidden items-center gap-2 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-lg" title="Đánh dấu đáp án đúng bằng \True trong \choice/\choiceTF; đáp số ngắn lấy từ tham số của \shortans{...}">
                     <span class="text-xs font-bold text-purple-950 whitespace-nowrap"><i class="fa-solid fa-gears text-amber-500 mr-1"></i>Đáp án:</span>
-                    <select id="examSolutionMode" class="bg-white border border-purple-300 text-purple-950 text-xs rounded focus:ring-purple-500 focus:border-purple-500 block p-1 outline-none font-semibold cursor-pointer">
+                    <select id="examSolutionMode" class="bg-white border border-purple-300 text-purple-950 text-xs rounded focus:ring-purple-500 focus:border-purple-500 block p-1 outline-none font-semibold cursor-pointer" title="Xen kẽ: đáp án hiện ngay trong từng câu. Trang riêng: đề hoàn toàn sạch (không lộ đáp án), kèm 1 trang Bảng Đáp Án gọn ở cuối tài liệu (sau ngắt trang) để in/phát riêng cho học sinh sau khi làm bài.">
                         <option value="0" selected>📄 Chỉ in Đề</option>
-                        <option value="1">✅ Đề + Đáp Án</option>
-                        <option value="2">💡 Đề + Đáp Án + Lời Giải</option>
+                        <option value="1">✅ Đề + Đáp Án (xen kẽ)</option>
+                        <option value="2">💡 Đề + Đáp Án + Lời Giải (xen kẽ)</option>
+                        <option value="3">📑 Đề + Trang Đáp Án riêng (phát sau)</option>
                     </select>
                     <span class="text-xs font-bold text-purple-950 whitespace-nowrap ml-1"><i class="fa-solid fa-shuffle text-purple-500 mr-1"></i>Trộn đề:</span>
                     <select id="examMixCount" class="bg-white border border-purple-300 text-purple-950 text-xs rounded focus:ring-purple-500 focus:border-purple-500 block p-1 outline-none font-semibold cursor-pointer">
@@ -1677,7 +1678,22 @@ ${footerMottoLine}
                 }
 
                 const examSolMode = document.getElementById("examSolutionMode").value;
-                output = getExamPreamble(examSolMode) + "\n\\begin{document}\n\n" + examHeader + "\n\n" + bodyContent + examFooter + "\n\\end{document}";
+                // Mode '3' = "Đề + Trang Đáp Án riêng (phát sau)": đề luôn hiện SẠCH (không lộ đáp án ngay
+                // trong câu, giống mode 0), rồi ghép thêm 1 trang Bảng Đáp Án gọn ở CUỐI tài liệu (sau
+                // \clearpage) - tiện in/phát riêng cho học sinh sau khi làm bài, không phải tách file riêng.
+                const isSeparateAnswerPage = examSolMode === '3';
+                const effectiveDapanMode = isSeparateAnswerPage ? '0' : examSolMode;
+                let answerKeyBlock = "";
+                if (isSeparateAnswerPage) {
+                    const keyResult = buildAnswerKeyPage(part1Chunks, part2Chunks, part3Chunks);
+                    answerKeyBlock = "\n\\clearpage\n" + keyResult.latex;
+                    if (keyResult.unresolved > 0) {
+                        successMsg = `Đã tạo đề + trang đáp án riêng (${keyResult.unresolved} câu chưa đánh dấu \\True/\\shortans hợp lệ, cần kiểm tra lại)!`;
+                    } else {
+                        successMsg = "Đã tạo đề sạch (không lộ đáp án) kèm 1 trang Bảng Đáp Án riêng ở cuối file, tiện in/phát sau!";
+                    }
+                }
+                output = getExamPreamble(effectiveDapanMode) + "\n\\begin{document}\n\n" + examHeader + "\n\n" + bodyContent + examFooter + answerKeyBlock + "\n\\end{document}";
             } else if (mode === 'essay') {
                 const essaySolMode = document.getElementById("essaySolutionMode").value;
                 const autoSectionsEssay = buildAutoSections(selectedChunks, false);
@@ -1877,6 +1893,79 @@ ${footerMottoLine}
         function extractShortAnswer(content) {
             const block = parseShortAnsBlock(content);
             return block ? block.answer : '?';
+        }
+
+        // ============ TRANG ĐÁP ÁN RIÊNG (cho "Đề + Trang Đáp Án riêng - phát sau") ============
+        // Không xáo trộn nội dung (khác mixSingleChoiceQuestion/mixTFQuestion) - chỉ ĐỌC \True/\shortans
+        // theo ĐÚNG thứ tự câu hỏi hiện có để lập bảng đáp án gọn, khớp với đề đã in.
+        function getMCCorrectLetter(content) {
+            const block = parseChoiceBlock(content);
+            if (!block) return '?';
+            const letters = ['A', 'B', 'C', 'D'];
+            const idx = block.args.findIndex(a => hasTrueMark(a));
+            return idx === -1 ? '?' : letters[idx];
+        }
+
+        function getTFPattern(content) {
+            const block = parseChoiceTFBlock(content);
+            if (!block) return '????';
+            return block.args.map(a => hasTrueMark(a) ? 'Đ' : 'S').join('');
+        }
+
+        // "ĐSĐS" -> "a-Đ, b-S, c-Đ, d-S" cho dễ đọc trên trang đáp án
+        function formatTFPattern(pattern) {
+            const labels = ['a', 'b', 'c', 'd'];
+            return pattern.split('').map((ch, i) => labels[i] + "-" + ch).join(', ');
+        }
+
+        // Dựng 1 bảng LaTeX (tabular) liệt kê "Câu N" / đáp án tương ứng, perRow câu mỗi hàng,
+        // đệm ô trống ở hàng cuối nếu số câu không chia hết cho perRow (tránh lệch cột).
+        function buildAnswerGrid(items, perRow) {
+            if (items.length === 0) return "";
+            const colSpec = "|" + "c|".repeat(perRow);
+            let rows = "";
+            for (let i = 0; i < items.length; i += perRow) {
+                const slice = items.slice(i, i + perRow);
+                const numCells = slice.map(it => "\\textbf{Câu " + it.number + "}");
+                const valCells = slice.map(it => it.value);
+                while (numCells.length < perRow) { numCells.push(""); valCells.push(""); }
+                rows += "\\hline\n" + numCells.join(" & ") + " \\\\\n\\hline\n" + valCells.join(" & ") + " \\\\\n";
+            }
+            rows += "\\hline\n";
+            return "\\begin{center}\n\\begin{tabular}{" + colSpec + "}\n" + rows + "\\end{tabular}\n\\end{center}\n";
+        }
+
+        // Trả về { latex, unresolved } - latex là toàn bộ nội dung trang Bảng Đáp Án (đã gồm \section*),
+        // unresolved đếm số câu không tìm thấy \True/\shortans hợp lệ để cảnh báo giáo viên kiểm tra lại.
+        function buildAnswerKeyPage(part1Chunks, part2Chunks, part3Chunks) {
+            let unresolved = 0;
+            let latex = "\\section*{BẢNG ĐÁP ÁN}\n";
+
+            if (part1Chunks.length > 0) {
+                const items = part1Chunks.map((c, i) => {
+                    const value = getMCCorrectLetter(c);
+                    if (value === '?') unresolved++;
+                    return { number: i + 1, value: value };
+                });
+                latex += "\\subsection*{Phần I. Trắc nghiệm một phương án đúng}\n" + buildAnswerGrid(items, 5);
+            }
+            if (part2Chunks.length > 0) {
+                const items = part2Chunks.map((c, i) => {
+                    const pattern = getTFPattern(c);
+                    if (pattern === '????') unresolved++;
+                    return { number: i + 1, value: "\\footnotesize " + formatTFPattern(pattern) };
+                });
+                latex += "\\subsection*{Phần II. Trắc nghiệm đúng--sai}\n" + buildAnswerGrid(items, 4);
+            }
+            if (part3Chunks.length > 0) {
+                const items = part3Chunks.map((c, i) => {
+                    const ans = extractShortAnswer(c);
+                    if (ans === '?') unresolved++;
+                    return { number: i + 1, value: escapeLatex(ans) };
+                });
+                latex += "\\subsection*{Phần III. Trả lời ngắn}\n" + buildAnswerGrid(items, 5);
+            }
+            return { latex: latex, unresolved: unresolved };
         }
 
         function buildExamHeaderWithCode(code) {

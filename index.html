@@ -45,6 +45,12 @@
                     <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
                         <i class="fa-solid fa-arrow-up-right-from-square text-indigo-500"></i> Prism AI
                     </a>
+                    <a href="https://gemini.google.com/gem/1iYrJOLho5PA-p3Dhj1DrnpuFzodECneU?usp=sharing" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap" title="Mở Gem Gemini hỗ trợ vẽ hình (TikZ) trong tab mới">
+                        <i class="fa-solid fa-draw-polygon text-fuchsia-500"></i> Gem Vẽ Hình
+                    </a>
+                    <a href="https://gemini.google.com/gem/1OjWJfavqW9xB2NgJ-ZwVlK6y2M9rB1fI?usp=sharing" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap" title="Mở Gem Gemini hỗ trợ soạn đề thi trong tab mới">
+                        <i class="fa-solid fa-file-pen text-emerald-500"></i> Gem Tạo Đề Thi
+                    </a>
                     <button onclick="openPromptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap">
                         <i class="fa-solid fa-robot"></i> Tạo Prompt AI
                     </button>
@@ -313,6 +319,7 @@
                         <div class="flex gap-2">
                             <button onclick="copyPromptOutput()" class="bg-white border border-gray-300 text-gray-700 px-2 py-1 rounded text-xs font-semibold hover:bg-gray-50"><i class="fa-regular fa-copy text-blue-600"></i> Copy</button>
                             <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-indigo-50 border border-indigo-300 text-indigo-700 px-2 py-1 rounded text-xs font-semibold hover:bg-indigo-100"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Prism AI</a>
+                            <a href="https://gemini.google.com/gem/1OjWJfavqW9xB2NgJ-ZwVlK6y2M9rB1fI?usp=sharing" target="_blank" rel="noopener noreferrer" class="bg-emerald-50 border border-emerald-300 text-emerald-700 px-2 py-1 rounded text-xs font-semibold hover:bg-emerald-100"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Gem Tạo Đề Thi</a>
                         </div>
                     </div>
                     <textarea id="pfOutput" rows="12" readonly placeholder="Bấm 'Tạo Prompt' để xem nội dung..." class="w-full border border-gray-300 rounded-lg p-2 text-xs font-mono bg-gray-50 custom-scrollbar outline-none resize-none"></textarea>
@@ -321,7 +328,7 @@
         </div>
     </div>
 
-    <!-- Modal: Chèn hình vẽ TikZ song song cho 1 câu cụ thể (2/3 văn bản - 1/3 hình) -->
+    <!-- Modal: Chèn hình vẽ TikZ cho 1 câu cụ thể - chọn được bố cục 2/3-1/3, 1/2-1/2, hoặc hình bên dưới -->
     <div id="figureModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
@@ -329,10 +336,18 @@
                 <button onclick="closeFigureModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3">
-                <p class="text-xs text-gray-500 -mt-1">Dán mã <code>\begin{tikzpicture}...\end{tikzpicture}</code> (hoặc mã hình ảnh LaTeX khác) ở đây. Khi tạo file, riêng câu này sẽ tự động chuyển sang bố cục 2 cột song song: 2/3 bên trái là văn bản câu hỏi (kèm đáp án/lời giải), 1/3 bên phải là hình vẽ. Để trống rồi bấm "Xong" để bỏ hình đã gắn cho câu này.</p>
+                <p class="text-xs text-gray-500 -mt-1">Dán mã <code>\begin{tikzpicture}...\end{tikzpicture}</code> (hoặc mã hình ảnh LaTeX khác) ở đây. Để trống rồi bấm "Xong" để bỏ hình đã gắn cho câu này. Chưa có mã TikZ? Dùng <a href="https://gemini.google.com/gem/1iYrJOLho5PA-p3Dhj1DrnpuFzodECneU?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 underline font-semibold">Gem Vẽ Hình</a> để nhờ AI vẽ giúp rồi dán kết quả vào đây.</p>
                 <div>
                     <label class="text-xs font-bold text-gray-600 block mb-1">Mã TikZ / hình vẽ</label>
                     <textarea id="figureInput" rows="10" placeholder="VD: \begin{tikzpicture}&#10;    \draw (0,0) -- (2,0) -- (1,1.5) -- cycle;&#10;\end{tikzpicture}" class="w-full border border-gray-300 rounded-lg p-2 text-sm font-mono outline-none focus:ring-2 focus:ring-fuchsia-400 resize-none custom-scrollbar"></textarea>
+                </div>
+                <div class="bg-fuchsia-50 border border-fuchsia-200 rounded-lg p-2.5">
+                    <label class="text-xs font-bold text-gray-700 block mb-1"><i class="fa-solid fa-table-columns text-fuchsia-500 mr-1"></i>Bố cục hình vẽ (áp dụng chung cho mọi câu có gắn hình, mọi dạng - trắc nghiệm/đúng-sai/trả lời ngắn/tự luận)</label>
+                    <select id="figureLayoutMode" class="bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 block p-1.5 outline-none font-semibold cursor-pointer w-full">
+                        <option value="13" selected>📐 Mặc định: Văn bản 2/3 - Hình 1/3 (song song)</option>
+                        <option value="12">⚖️ Văn bản 1/2 - Hình 1/2 (song song)</option>
+                        <option value="below">⬇️ Hình nằm dưới câu hỏi</option>
+                    </select>
                 </div>
                 <div class="flex justify-between items-center">
                     <button onclick="clearFigureInput()" class="bg-white border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50"><i class="fa-solid fa-trash text-red-500"></i> Xóa hình</button>
@@ -1605,9 +1620,10 @@ ${footerMottoLine}
             let successMsg = "Tạo mã LaTeX thành công!";
 
             // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
-            // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu - chuyển câu đó
-            // sang bố cục 2 cột song song (2/3 văn bản - 1/3 hình vẽ).
-            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks());
+            // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu, theo đúng bố cục
+            // đang chọn ở modal gắn hình (mặc định 2/3 văn bản - 1/3 hình).
+            const figureLayoutMode = document.getElementById("figureLayoutMode").value;
+            const selectedChunks = applyChunkFigures(getVisibleSelectedChunks(), figureLayoutMode);
             if (selectedChunks.length === 0) {
                 showToast(getActiveFilterText()
                     ? "Không có mục nào vừa được chọn vừa khớp bộ lọc hiện tại!"
@@ -2079,30 +2095,39 @@ ${footerMottoLine}
             btn.classList.toggle('hover:bg-gray-100', !hasFigure);
         }
 
-        // Tách \begin{ex/bt}[...]...\end{ex/bt} thành (thẻ mở, thân, thẻ đóng) rồi bọc thân câu hỏi vào
-        // 2 minipage song song: 2/3\linewidth văn bản (trái) - 1/3\linewidth hình vẽ TikZ (phải).
-        // Nếu nội dung không đúng khuôn dạng \begin{ex|bt}...\end{ex|bt} thì trả về nguyên văn (an toàn).
-        function wrapChunkWithFigure(content, tikzCode) {
+        // Tách \begin{ex/bt}[...]...\end{ex/bt} thành (thẻ mở, thân, thẻ đóng) rồi bọc thân câu hỏi theo
+        // 1 trong 3 bố cục: '13' = 2/3 văn bản - 1/3 hình (mặc định), '12' = 1/2 - 1/2, 'below' = hình
+        // nằm dưới câu hỏi (không chia cột). Nếu nội dung không đúng khuôn dạng \begin{ex|bt}...\end{ex|bt}
+        // thì trả về nguyên văn (an toàn).
+        function wrapChunkWithFigure(content, tikzCode, layoutMode) {
             const m = content.match(/^(\\begin\{(ex|bt)\}(?:\[[^\]]*\])?)([\s\S]*)(\\end\{\2\})\s*$/);
             if (!m) return content;
             const [, openTag, , body, closeTag] = m;
+            const mode = layoutMode || '13';
+
+            // \raisebox{-\height}{...} bọc quanh mã hình vẽ: MẤU CHỐT để "mép trên" hình vẽ (chứ không
+            // phải gốc tọa độ (0,0) nội bộ của tikzpicture) trở thành đường mốc neo với minipage[t], nhờ
+            // đó mép trên hình luôn ngang hàng với đầu dòng văn bản bên cạnh (đã kiểm chứng bằng pdflatex).
+            if (mode === 'below') {
+                // Hình nằm dưới câu hỏi: không chia cột, không cần \raisebox (không còn ràng buộc ngang hàng).
+                const stacked = `\\par\\noindent
+${body.trim()}
+\\par\\begin{center}
+${tikzCode.trim()}
+\\end{center}
+`;
+                return openTag + stacked + closeTag;
+            }
+
+            const textWidth = mode === '12' ? '0.47' : '0.64';
+            const figWidth = mode === '12' ? '0.47' : '0.30';
             // \par\noindent trước cặp minipage: đảm bảo nhãn "Bài N." kết thúc dòng của nó và 2 minipage
             // luôn bắt đầu ở 1 dòng mới với đủ \linewidth, tránh overfull \hbox khi nhãn dài.
-            //
-            // \raisebox{-\height}{...} bọc quanh mã hình vẽ: đây là phần MẤU CHỐT sửa đúng lỗi "mép trên
-            // hình vẽ không cùng hàng với câu" trong ảnh người dùng gửi. Nguyên nhân: 1 tikzpicture khi
-            // đặt làm nội dung "dòng đầu tiên" của minipage[t] sẽ lấy gốc tọa độ (0,0) nội bộ của nó làm
-            // đường mốc (baseline) để minipage[t] neo vào - nếu hình vẽ được vẽ hoàn toàn phía trên gốc
-            // (0,0) (rất phổ biến, VD tam giác có đáy tại y=0, đỉnh tại y=1.7), toàn bộ hình sẽ trồi lên
-            // cao hơn hẳn so với đầu dòng văn bản bên cạnh (đã dựng lại lỗi này bằng pdflatex và xác nhận).
-            // \raisebox{-\height}{...} hạ hình xuống đúng bằng chiều cao của chính nó, biến MÉP TRÊN của
-            // hình (thay vì gốc tọa độ) thành đường mốc mới - nhờ đó mép trên hình vẽ luôn ngang hàng với
-            // đầu dòng văn bản câu hỏi, đúng yêu cầu và đã kiểm chứng lại bằng pdflatex cho kết quả đúng.
             const columns = `\\par\\noindent
-\\begin{minipage}[t]{0.64\\linewidth}
+\\begin{minipage}[t]{${textWidth}\\linewidth}
 ${body.trim()}
 \\end{minipage}\\hfill
-\\begin{minipage}[t]{0.30\\linewidth}
+\\begin{minipage}[t]{${figWidth}\\linewidth}
 \\centering
 \\raisebox{-\\height}{%
 ${tikzCode.trim()}}
@@ -2113,11 +2138,12 @@ ${tikzCode.trim()}}
 
         // Áp dụng hình vẽ đã gắn (nếu có) cho từng câu trong danh sách, trả về mảng MỚI (không sửa chunk gốc)
         // - dùng chung pattern với applyLevelClassification() để không ảnh hưởng các bước xử lý khác.
-        function applyChunkFigures(chunks) {
+        // layoutMode dùng chung cho TẤT CẢ câu có gắn hình (mọi dạng: trắc nghiệm/đúng-sai/trả lời ngắn/tự luận).
+        function applyChunkFigures(chunks, layoutMode) {
             return chunks.map(c => {
                 const tikz = chunkFigures[c.id];
                 if (!tikz || !tikz.trim() || (c.type !== 'ex' && c.type !== 'bt')) return c;
-                return { ...c, content: wrapChunkWithFigure(c.content, tikz) };
+                return { ...c, content: wrapChunkWithFigure(c.content, tikz, layoutMode) };
             });
         }
 

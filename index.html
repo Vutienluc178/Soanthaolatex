@@ -2086,13 +2086,26 @@ ${footerMottoLine}
             const m = content.match(/^(\\begin\{(ex|bt)\}(?:\[[^\]]*\])?)([\s\S]*)(\\end\{\2\})\s*$/);
             if (!m) return content;
             const [, openTag, , body, closeTag] = m;
-            const columns = `
+            // \par\noindent trước cặp minipage: đảm bảo nhãn "Bài N." kết thúc dòng của nó và 2 minipage
+            // luôn bắt đầu ở 1 dòng mới với đủ \linewidth, tránh overfull \hbox khi nhãn dài.
+            //
+            // \raisebox{-\height}{...} bọc quanh mã hình vẽ: đây là phần MẤU CHỐT sửa đúng lỗi "mép trên
+            // hình vẽ không cùng hàng với câu" trong ảnh người dùng gửi. Nguyên nhân: 1 tikzpicture khi
+            // đặt làm nội dung "dòng đầu tiên" của minipage[t] sẽ lấy gốc tọa độ (0,0) nội bộ của nó làm
+            // đường mốc (baseline) để minipage[t] neo vào - nếu hình vẽ được vẽ hoàn toàn phía trên gốc
+            // (0,0) (rất phổ biến, VD tam giác có đáy tại y=0, đỉnh tại y=1.7), toàn bộ hình sẽ trồi lên
+            // cao hơn hẳn so với đầu dòng văn bản bên cạnh (đã dựng lại lỗi này bằng pdflatex và xác nhận).
+            // \raisebox{-\height}{...} hạ hình xuống đúng bằng chiều cao của chính nó, biến MÉP TRÊN của
+            // hình (thay vì gốc tọa độ) thành đường mốc mới - nhờ đó mép trên hình vẽ luôn ngang hàng với
+            // đầu dòng văn bản câu hỏi, đúng yêu cầu và đã kiểm chứng lại bằng pdflatex cho kết quả đúng.
+            const columns = `\\par\\noindent
 \\begin{minipage}[t]{0.64\\linewidth}
 ${body.trim()}
 \\end{minipage}\\hfill
 \\begin{minipage}[t]{0.30\\linewidth}
 \\centering
-${tikzCode.trim()}
+\\raisebox{-\\height}{%
+${tikzCode.trim()}}
 \\end{minipage}
 `;
             return openTag + columns + closeTag;

@@ -40,6 +40,7 @@
                         <option value="exam">📝 Đề Thi 3 Phần (Trắc nghiệm + Đúng Sai)</option>
                         <option value="essay">✍️ Đề Thi Tự Luận (Chuẩn Quốc Gia)</option>
                         <option value="topic" selected>📚 Chuyên Đề & Phiếu Học Tập (Mẫu Ấn Tượng)</option>
+                        <option value="parallel">🔀 Phiếu Học Tập Song Song (PP + Ví dụ + Thực hành)</option>
                     </select>
 
                     <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
@@ -53,6 +54,9 @@
                     </a>
                     <button onclick="openPromptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap">
                         <i class="fa-solid fa-robot"></i> Tạo Prompt AI
+                    </button>
+                    <button id="btnParallelPrompt" onclick="openParallelPromptModal()" class="hidden bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow items-center gap-1.5 whitespace-nowrap" title="Tạo prompt AI riêng cho Phiếu Học Tập Song Song (Phương pháp + Ví dụ mẫu + Thực hành)">
+                        <i class="fa-solid fa-robot"></i> Prompt Phiếu Song Song
                     </button>
                     <button onclick="openKnowledgeModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-1.5 whitespace-nowrap" title="Thêm phần Kiến Thức Trọng Tâm vào đầu Phiếu Học Tập / Chuyên Đề (chế độ Chuyên Đề & Phiếu Học Tập)">
                         <i class="fa-solid fa-lightbulb"></i> Kiến Thức Trọng Tâm
@@ -78,6 +82,29 @@
                         <input type="checkbox" id="gradingBoxEnabled" class="w-3.5 h-3.5 text-blue-600 bg-white border-blue-300 rounded focus:ring-blue-500 cursor-pointer">
                         <i class="fa-solid fa-clipboard-check text-blue-500"></i> Chèn ô chấm điểm cuối phiếu
                     </label>
+                </div>
+
+                <!-- Tùy chọn riêng cho Phiếu Học Tập Song Song -->
+                <div id="parallelOptionContainer" class="hidden flex-col gap-1.5 bg-teal-50 border border-teal-200 px-3 py-2 rounded-lg">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <input type="text" id="parallelChapterInput" placeholder="Tên chương/chủ đề..." class="bg-white border border-teal-300 text-teal-950 text-xs rounded focus:ring-teal-500 focus:border-teal-500 outline-none p-1 w-32" title="Tên CHƯƠNG/CHỦ ĐỀ hiển thị nổi bật ở đầu phiếu. Để trống nếu không cần">
+                        <input type="text" id="parallelLessonInput" placeholder="Tên bài..." class="bg-white border border-teal-300 text-teal-950 text-xs rounded focus:ring-teal-500 focus:border-teal-500 outline-none p-1 w-28" title="Tên BÀI (mục nhỏ, riêng với Chương/Chủ đề) hiển thị nổi bật dạng khung màu ngay dưới. Để trống nếu không cần">
+                        <input type="text" id="parallelTeacherInput" placeholder="Tên giáo viên..." class="bg-white border border-teal-300 text-teal-950 text-xs rounded focus:ring-teal-500 focus:border-teal-500 outline-none p-1 w-28" title="Tên giáo viên hiển thị ở đầu phiếu">
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Thu hẹp lề còn khoảng 1cm (thay vì 2cm mặc định) để in được nhiều nội dung hơn trên mỗi trang, giảm số trang in - vẫn nằm trong lề in được của hầu hết máy in gia đình/văn phòng (không phải in tràn lề/borderless).">
+                            <input type="checkbox" id="parallelCompactPrint" class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
+                            <i class="fa-solid fa-leaf text-teal-500"></i> In tiết kiệm giấy
+                        </label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Nếu bật: hộp 'Ví dụ mẫu' chỉ hiện đề bài, KHÔNG hiện lời giải ngay trong đề (giống hộp Thực hành) - lời giải Ví dụ mẫu sẽ chỉ hiện ở trang Lời Giải riêng cuối phiếu.">
+                            <input type="checkbox" id="parallelHideViduSolution" class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
+                            <i class="fa-solid fa-eye-slash text-teal-500"></i> Ẩn lời giải Ví dụ mẫu
+                        </label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Áp dụng cho phần 'Luyện Tập Tổng Hợp' và 'Bài Tập Về Nhà': nếu bật, dòng kẻ làm bài nằm NGANG HÀNG PHÍA DƯỚI câu hỏi (chiếm trọn chiều ngang trang), thay vì chia cột song song câu hỏi bên trái - dòng kẻ bên phải như mặc định.">
+                            <input type="checkbox" id="parallelLinesBelow" class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
+                            <i class="fa-solid fa-grip-lines text-teal-500"></i> Dòng kẻ dưới câu hỏi (Luyện tập/BTVN)
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Chọn Template Màu Sắc (chỉ áp dụng cho Chuyên Đề & Phiếu Học Tập) - 2 hàng con gọn hơn -->
@@ -200,7 +227,7 @@
                     <button id="chunkFilterClear" onclick="clearChunkFilter()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
-            <div class="px-3 py-2 bg-fuchsia-50 border-b border-fuchsia-100 space-y-1.5">
+            <div id="bulkLinesPanel" class="px-3 py-2 bg-fuchsia-50 border-b border-fuchsia-100 space-y-1.5">
                 <label class="text-[11px] font-bold text-fuchsia-700 block"><i class="fa-solid fa-ruler-horizontal mr-1"></i>Áp dụng kẻ dòng làm bài HÀNG LOẠT (Đúng-Sai / Trả lời ngắn / Tự luận)</label>
                 <div class="flex items-center gap-1.5">
                     <select id="bulkLinesRatio" class="flex-1 bg-white border border-fuchsia-300 text-fuchsia-950 text-xs rounded focus:ring-fuchsia-500 focus:border-fuchsia-500 p-1.5 outline-none font-semibold cursor-pointer">
@@ -221,7 +248,7 @@
                 <button onclick="generateLatex()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors shadow flex items-center justify-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo File Main.tex
                 </button>
-                <button onclick="downloadSelectedChunksTex()" class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold py-2 px-4 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2 text-sm" title="Tải riêng nội dung các câu đang được chọn (và khớp bộ lọc nếu có) dưới dạng file .tex thô, chưa qua preamble">
+                <button id="downloadSelectedChunksBtn" onclick="downloadSelectedChunksTex()" class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold py-2 px-4 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2 text-sm" title="Tải riêng nội dung các câu đang được chọn (và khớp bộ lọc nếu có) dưới dạng file .tex thô, chưa qua preamble">
                     <i class="fa-solid fa-download text-blue-600"></i> Tải câu đã chọn (.tex)
                 </button>
             </div>
@@ -348,6 +375,69 @@
         </div>
     </div>
 
+    <!-- Modal: Tạo Prompt AI cho Phiếu Học Tập Song Song (Phương pháp + Ví dụ mẫu + Thực hành) -->
+    <div id="parallelPromptModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-robot text-teal-600 mr-2"></i>Tạo Prompt AI - Phiếu Học Tập Song Song</h2>
+                <button onclick="closeParallelPromptModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-gray-500 -mt-1">Điền thông tin bên dưới, bấm "Tạo Prompt", copy rồi dán vào AI. Dán kết quả AI trả về vào ô "Nhập Mã Nguồn" ở cột 1, sau đó bấm thẳng "Tạo File Main.tex" (chế độ này không cần bấm "Phân Tích" trước).</p>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">Chủ đề / Chuyên đề</label>
+                        <input type="text" id="ppTopic" placeholder="VD: Hàm số bậc hai" class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">Khối lớp</label>
+                        <select id="ppGrade" class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400">
+                            <option value="9">Lớp 9</option>
+                            <option value="10" selected>Lớp 10</option>
+                            <option value="11">Lớp 11</option>
+                            <option value="12">Lớp 12</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">Số dạng toán</label>
+                        <input type="number" id="ppDangCount" value="3" min="1" max="8" class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">Số câu Luyện tập tổng hợp / Bài tập về nhà</label>
+                        <div class="grid grid-cols-2 gap-2 mt-1">
+                            <input type="number" id="ppCountLuyenTap" value="6" min="0" placeholder="Luyện tập" title="Số câu Luyện tập tổng hợp" class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-teal-400">
+                            <input type="number" id="ppCountBTVN" value="4" min="0" placeholder="BTVN" title="Số câu Bài tập về nhà" class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-teal-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-600">Yêu cầu thêm (tuỳ chọn)</label>
+                    <textarea id="ppNotes" rows="2" placeholder="VD: ưu tiên bài toán thực tế, có hình vẽ TikZ minh hoạ..." class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400 resize-none"></textarea>
+                </div>
+
+                <button onclick="generateParallelPrompt()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-lg shadow flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo Prompt
+                </button>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-gray-600">Prompt đã tạo</label>
+                        <div class="flex gap-2">
+                            <button onclick="copyParallelPromptOutput()" class="bg-white border border-gray-300 text-gray-700 px-2 py-1 rounded text-xs font-semibold hover:bg-gray-50"><i class="fa-regular fa-copy text-blue-600"></i> Copy</button>
+                            <a href="https://prism.openai.com/" target="_blank" rel="noopener noreferrer" class="bg-indigo-50 border border-indigo-300 text-indigo-700 px-2 py-1 rounded text-xs font-semibold hover:bg-indigo-100"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Prism AI</a>
+                        </div>
+                    </div>
+                    <textarea id="ppOutput" rows="12" readonly placeholder="Bấm 'Tạo Prompt' để xem nội dung..." class="w-full border border-gray-300 rounded-lg p-2 text-xs font-mono bg-gray-50 custom-scrollbar outline-none resize-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Chèn hình vẽ TikZ cho 1 câu cụ thể - chọn được bố cục 2/3-1/3, 1/2-1/2, hoặc hình bên dưới -->
     <div id="figureModal" class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
@@ -462,6 +552,7 @@
 \\usepackage{fontawesome5}
 \\usepackage{tcolorbox}
 \\tcbuselibrary{breakable,skins}
+\\usepackage{needspace}
 \\usepackage{paracol}
 \\usepackage{graphicx}
 \\usepackage{fancyhdr}
@@ -648,6 +739,7 @@
 \\usepackage{fontawesome5}
 \\usepackage{tcolorbox}
 \\tcbuselibrary{breakable,skins}
+\\usepackage{needspace}
 \\usepackage{graphicx}
 \\usepackage{fancyhdr}
 \\usepackage{lastpage}
@@ -1148,6 +1240,7 @@ ${geometryLine}
 \\usepackage{fontawesome5}
 \\usepackage{tcolorbox}
 \\tcbuselibrary{breakable,skins}
+\\usepackage{needspace}
 \\usepackage{graphicx}
 \\usepackage{fancyhdr}
 \\usepackage{lastpage}
@@ -1177,6 +1270,7 @@ ${smartPresentEnv}
             title={${tpl.solutionIcon}\\quad Lời giải chi tiết},fonttitle=\\bfseries,
             boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
             before skip=6pt,after skip=6pt,
+            coltext=${tpl.dark ? tpl.textColor : "black"},
             coltitle=${tpl.dark ? "black" : "white"},
             boxed title style={colback=${tpl.primary}!80!${tpl.mixWith},boxrule=0pt}
         ]
@@ -1362,6 +1456,139 @@ ${footerMottoLine}
 \\end{center}
 \\vfill`;
 
+        // ============ PHIẾU HỌC TẬP SONG SONG (Phương pháp + Ví dụ mẫu + Thực hành) ============
+        // \loigiai mặc định KHÔNG hiện gì (nội dung Ví dụ mẫu và toàn bộ Thực hành/Luyện tập/BTVN chỉ
+        // hiện lời giải khi được \renewcommand cục bộ trong 1 \begingroup - xem buildDangBlock() và
+        // buildParallelSolutionsPage()). \True/\choice/\choiceTF vẫn định nghĩa phòng khi nội dung lỡ dùng,
+        // dù chế độ này chủ yếu dành cho câu tự luận.
+        // compactPrint = true: thu hẹp lề còn ~1cm (thay vì 2cm mặc định) để in tiết kiệm giấy hơn.
+        const getParallelPreamble = (compactPrint) => `\\documentclass[11pt,a4paper]{article}
+\\usepackage[utf8]{vietnam}
+${compactPrint
+    ? "\\usepackage[includeheadfoot,left=1cm,right=1cm,top=1cm,bottom=1cm,headsep=4mm,footskip=6mm]{geometry}"
+    : "\\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm,headsep=6mm,footskip=8mm]{geometry}"}
+\\usepackage{amsmath,amssymb,amsfonts}
+\\usepackage{xcolor}
+\\usepackage{enumitem}
+\\usepackage{fontawesome5}
+\\usepackage{tcolorbox}
+\\tcbuselibrary{breakable,skins,raster}
+\\usepackage{needspace}
+\\usepackage{graphicx}
+\\usepackage{fancyhdr}
+\\usepackage{lastpage}
+\\usepackage{etoolbox}
+\\usepackage{tikz,tkz-euclide,tkz-tab}
+\\usetikzlibrary{angles,intersections,shapes.geometric,arrows,decorations.markings,arrows.meta,patterns.meta,shadows.blur,patterns,quotes,bending,matrix}
+\\usepackage{tikz-3dplot}
+
+\\newcounter{ex}
+\\newenvironment{ex}[1][]{
+    \\par\\addvspace{6pt}
+    \\refstepcounter{ex}
+    \\noindent{\\color{teal!70!black}\\faBookmark}\\;\\textbf{\\color{teal!80!black}Câu \\theex.}\\enspace\\ignorespaces
+}{
+    \\par\\addvspace{2pt}
+}
+
+\\newcounter{bt}
+\\newenvironment{bt}[1][]{
+    \\par\\addvspace{6pt}
+    \\refstepcounter{bt}
+    \\noindent{\\color{orange!70!black}\\faBookmark}\\;\\textbf{\\color{orange!80!black}Bài \\thebt.}\\enspace\\ignorespaces
+}{
+    \\par\\addvspace{2pt}
+}
+
+\\newcommand{\\loigiai}[2][]{}
+\\newcommand{\\True}{}
+\\newcommand{\\choice}[4]{
+    \\par\\medskip\\noindent
+    \\begin{tabular}{@{}p{0.47\\linewidth}@{\\hspace{4mm}}p{0.47\\linewidth}@{}}
+        \\textbf{A.}~#1 & \\textbf{B.}~#2\\\\[7pt]
+        \\textbf{C.}~#3 & \\textbf{D.}~#4
+    \\end{tabular}\\par\\smallskip
+}
+\\newcommand{\\choiceTF}[4]{
+    \\begin{enumerate}[label=\\textbf{\\alph*)},leftmargin=8mm,labelsep=2mm,itemsep=0pt,topsep=2pt]
+        \\item #1
+        \\item #2
+        \\item #3
+        \\item #4
+    \\end{enumerate}
+}
+\\newcommand{\\shortans}[2][]{%
+    \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }\\makebox[4cm]{\\dotfill}%
+}
+
+\\setlength{\\parindent}{0pt}
+\\setlength{\\parskip}{2pt}
+\\setlist{nosep}
+
+\\usepackage{titlesec}
+\\titleformat{\\section}{\\Large\\bfseries\\sffamily\\color{teal!60!black}}{}{0pt}{}[\\vspace{2pt}\\titlerule]
+\\titleformat{\\subsection}{\\large\\bfseries\\sffamily\\color{teal!55!black}}{}{0pt}{}
+\\titlespacing*{\\section}{0pt}{10pt}{6pt}
+\\titlespacing*{\\subsection}{0pt}{10pt}{5pt}
+
+\\pagestyle{fancy}
+\\fancyhf{}
+\\fancyhead[L]{\\small\\sffamily PHIẾU HỌC TẬP SONG SONG}
+\\fancyhead[R]{\\small\\sffamily Môn: Toán}
+\\fancyfoot[L]{\\small\\sffamily Lớp Toán Thầy Vũ Tiến Lực - 0969068849}
+\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\\pageref{LastPage}}
+\\renewcommand{\\headrulewidth}{0.4pt}
+\\renewcommand{\\footrulewidth}{0.4pt}
+\\setlength{\\headheight}{16pt}`;
+
+        // Tiêu đề Chương/Chủ đề + Bài + Giáo viên (giống phần Chuyên Đề & Phiếu Học Tập) - chỉ in khi
+        // người dùng có nhập tương ứng, đặt ngay dưới khung thương hiệu, phía trên dòng Họ tên/Lớp.
+        const getParallelHeader = (chapterTitle, lessonTitle, teacherName) => {
+            const chapterSafe = escapeLatex(chapterTitle);
+            const lessonSafe = escapeLatex(lessonTitle);
+            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - 0969068849";
+
+            let titleBlock = "";
+            if (chapterSafe && lessonSafe) {
+                titleBlock = `\\begin{center}
+    {\\large\\bfseries\\color{teal!70!black}\\faBookOpen\\ CHƯƠNG: ${chapterSafe}}\\\\[4pt]
+    {\\bfseries\\sffamily\\colorbox{teal!70!black}{\\textcolor{white}{\\ \\faGraduationCap\\ BÀI: ${lessonSafe}\\ }}}
+\\end{center}
+\\vspace{6pt}
+`;
+            } else if (chapterSafe) {
+                titleBlock = `\\begin{center}
+    {\\large\\bfseries\\color{teal!70!black}\\faBookOpen\\ CHƯƠNG: ${chapterSafe}}
+\\end{center}
+\\vspace{6pt}
+`;
+            } else if (lessonSafe) {
+                titleBlock = `\\begin{center}
+    {\\bfseries\\sffamily\\colorbox{teal!70!black}{\\textcolor{white}{\\ \\faGraduationCap\\ BÀI: ${lessonSafe}\\ }}}
+\\end{center}
+\\vspace{6pt}
+`;
+            }
+
+            // Không còn khung viền (tcolorbox) bao quanh tiêu đề như trước - chỉ còn dòng chữ căn giữa,
+            // gọn hơn khi in. Đã bỏ dòng "Thầy ..." ở đây vì trùng lặp với footer (đã có sẵn "Lớp Toán
+            // Thầy Vũ Tiến Lực - 0969068849" ở cuối mỗi trang).
+            return `\\begin{center}
+    \\sffamily{\\Large\\bfseries PHIẾU HỌC TẬP \\& CHUYÊN ĐỀ TOÁN HỌC}\\par
+    \\textit{Phương pháp - Ví dụ mẫu - Thực hành song song}
+\\end{center}
+\\vspace{4pt}
+${titleBlock}
+\\noindent\\textbf{Họ và tên học sinh:} \\dotfill
+\\hfill\\textbf{Lớp:} \\makebox[3cm]{\\dotfill}
+`;
+        };
+
+        const parallelFooter = `\\vspace{0.5cm}
+\\begin{center}
+    \\textit{Chúc các em học tốt!}
+\\end{center}`;
+
         // Đổ 20 câu thành ngữ vào select (chèn trước lựa chọn "Tự nhập...") + hiện/ẩn ô gõ tùy chỉnh
         (function initMottoSelect() {
             const sel = document.getElementById('topicMottoSelect');
@@ -1388,6 +1615,14 @@ ${footerMottoLine}
         // được chèn NGAY TRƯỚC câu đó khi tạo file - độc lập với hình vẽ TikZ đã gắn (có thể dùng cùng lúc).
         let chunkNotes = {};
         let currentNoteChunkId = null;
+
+        // Số dòng kẻ đã TÙY CHỈNH THỦ CÔNG cho Phiếu Học Tập Song Song (khóa theo chỉ số dạng/câu trong
+        // mảng đã bóc tách - ổn định miễn nội dung ô "Nhập Mã Nguồn" không đổi giữa lúc Phân Tích và lúc
+        // Tạo File). Nếu không có mục nào trong đây (hoặc rỗng), buildDangBlock/wrapChunkWithFigure sẽ tự
+        // ước lượng như bình thường (giữ nguyên hành vi cũ khi người dùng bỏ qua bước Phân Tích).
+        // parallelLineOverrides.dangs[i] = { vidu: N|null, thuchanh: N|null }
+        // parallelLineOverrides.luyenTap[i] = N|null ; parallelLineOverrides.btvn[i] = N|null
+        let parallelLineOverrides = { dangs: [], luyenTap: [], btvn: [] };
 
         // File upload handling (hỗ trợ chọn nhiều file .tex/.txt hoặc cả thư mục)
         function readFileAsText(file) {
@@ -1448,19 +1683,33 @@ ${footerMottoLine}
             const btnMixExam = document.getElementById("btnMixExam");
             const topicTemplateOpt = document.getElementById("topicTemplateContainer");
             const gradingBoxOpt = document.getElementById("gradingBoxContainer");
+            const btnParallelPrompt = document.getElementById("btnParallelPrompt");
+            const parallelOpt = document.getElementById("parallelOptionContainer");
+            parallelOpt.classList.toggle("hidden", mode !== 'parallel');
+            parallelOpt.classList.toggle("flex", mode === 'parallel');
             if (mode === 'essay' || mode === 'topic') {
                 essayOpt.classList.remove("hidden");
             } else {
                 essayOpt.classList.add("hidden");
             }
-            // Ô chấm điểm áp dụng cho cả 3 chế độ có câu hỏi thật (không áp dụng ở Gom Hình Vẽ).
-            if (mode === 'tikz') {
+            // Ô chấm điểm áp dụng cho 3 chế độ danh sách câu hỏi (không áp dụng Gom Hình Vẽ và Phiếu Song
+            // Song - chế độ này đã có cấu trúc điểm/lời giải riêng theo từng dạng toán).
+            if (mode === 'tikz' || mode === 'parallel') {
                 gradingBoxOpt.classList.add("hidden");
                 gradingBoxOpt.classList.remove("flex");
             } else {
                 gradingBoxOpt.classList.remove("hidden");
                 gradingBoxOpt.classList.add("flex");
             }
+            btnParallelPrompt.classList.toggle("hidden", mode !== 'parallel');
+            btnParallelPrompt.classList.toggle("flex", mode === 'parallel');
+            // Bảng "Áp dụng kẻ dòng hàng loạt" và nút "Tải câu đã chọn" chỉ áp dụng cho cấu trúc danh sách
+            // câu hỏi (ex/bt) - không áp dụng cho cấu trúc \dang lồng nhau của Phiếu Song Song.
+            const bulkLinesPanelEl = document.getElementById("bulkLinesPanel");
+            const downloadSelectedBtnEl = document.getElementById("downloadSelectedChunksBtn");
+            bulkLinesPanelEl.classList.toggle("hidden", mode === 'parallel');
+            downloadSelectedBtnEl.classList.toggle("hidden", mode === 'parallel');
+            parallelLineOverrides = { dangs: [], luyenTap: [], btvn: [] };
             if (mode === 'topic') {
                 topicTemplateOpt.classList.remove("hidden");
                 topicTemplateOpt.classList.add("flex");
@@ -1575,6 +1824,137 @@ ${footerMottoLine}
             }, 3000);
         }
 
+        // Bóc tách trước ("Phân Tích") riêng cho Phiếu Học Tập Song Song: hiện danh sách từng Dạng (Ví dụ
+        // mẫu/Thực hành), từng câu Luyện Tập Tổng Hợp, từng bài Bài Tập Về Nhà, MỖI mục có 1 ô số để tùy
+        // chỉnh số dòng kẻ làm bài (điền sẵn số ước lượng tự động, giáo viên đổi nếu thấy chưa hợp lý).
+        // Chỉ ghi vào parallelLineOverrides khi người dùng THỰC SỰ sửa ô số (sự kiện 'input') - nếu bỏ qua
+        // hoàn toàn bước Phân Tích này (như trước đây), object vẫn rỗng và buildDangBlock/wrapChunkWithFigure
+        // tự ước lượng như cũ, không đổi hành vi mặc định.
+        function renderParallelPreview(input) {
+            const container = document.getElementById("previewContainer");
+            container.innerHTML = "";
+            parallelLineOverrides = { dangs: [], luyenTap: [], btvn: [] };
+
+            if (!input.trim()) {
+                container.innerHTML = "<p class='text-sm text-gray-500 italic text-center mt-5'>Vui lòng nhập nội dung trước khi phân tích.</p>";
+                updateSelectionCount();
+                return;
+            }
+
+            const parsed = parseParallelDoc(input);
+            if (parsed.dangs.length === 0 && parsed.luyenTap.length === 0 && parsed.btvn.length === 0) {
+                container.innerHTML = "<p class='text-sm text-orange-600 italic text-center mt-5'><i class=\"fa-solid fa-triangle-exclamation mr-1\"></i>Không tìm thấy khối \\dang, \\begin{ex} hoặc \\begin{bt} nào hợp lệ trong nội dung đã dán.</p>";
+                updateSelectionCount();
+                return;
+            }
+
+            const sectionHeader = (text, colorClass) => {
+                const h = document.createElement('div');
+                h.className = `text-xs font-bold ${colorClass} uppercase tracking-wide px-0.5`;
+                h.innerText = text;
+                return h;
+            };
+
+            // Lấy phần thân bên trong \begin{ex|bt}[...]...\end{ex|bt} (bỏ 2 thẻ) - dùng riêng để ước
+            // lượng số dòng cho Luyện Tập/BTVN, tương tự cách wrapChunkWithFigure tách thẻ.
+            const extractBody = (content) => {
+                const m = content.match(/^\\begin\{(ex|bt)\}(?:\[[^\]]*\])?([\s\S]*)\\end\{\1\}\s*$/);
+                return m ? m[2] : content;
+            };
+
+            if (parsed.dangs.length > 0) {
+                container.appendChild(sectionHeader('Các dạng toán', 'text-teal-700'));
+            }
+            parsed.dangs.forEach((dang, idx) => {
+                const viduRaw = (dang.vidu || '').trim();
+                const thuchanhRaw = (dang.thuchanh || '').trim();
+                const viduSolText = extractLoigiaiText(viduRaw) || stripLoigiaiBlocks(viduRaw).trim();
+                const thuchanhSolText = extractLoigiaiText(thuchanhRaw) || stripLoigiaiBlocks(thuchanhRaw).trim();
+                const viduDefault = estimateLineCount(viduSolText, 0.47);
+                const thuchanhDefault = estimateLineCount(thuchanhSolText, 0.47);
+                const titleSafe = (dang.title || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                const div = document.createElement('div');
+                div.className = "p-3 bg-white border border-teal-200 rounded-lg shadow-sm";
+                div.innerHTML = `
+                    <div class="font-bold text-sm text-teal-800 mb-2"><i class="fa-solid fa-shapes text-teal-500 mr-1"></i>Dạng ${idx + 1}: ${titleSafe}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-[11px] text-teal-700 leading-tight">
+                            Dòng kẻ Ví dụ mẫu <i class="fa-solid fa-circle-info text-teal-400" title="Chỉ dùng khi bật 'Ẩn lời giải Ví dụ mẫu' ở khung tùy chọn bên trên"></i>
+                            <input type="number" min="1" max="40" data-dang-idx="${idx}" data-field="vidu" value="${viduDefault}" class="parallel-lines-input w-full mt-0.5 border border-teal-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-teal-500">
+                        </label>
+                        <label class="text-[11px] text-orange-700 leading-tight">
+                            Dòng kẻ Thực hành
+                            <input type="number" min="1" max="40" data-dang-idx="${idx}" data-field="thuchanh" value="${thuchanhDefault}" class="parallel-lines-input w-full mt-0.5 border border-orange-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-orange-500">
+                        </label>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            if (parsed.luyenTap.length > 0) {
+                container.appendChild(sectionHeader('Phần luyện tập tổng hợp', 'text-teal-700'));
+            }
+            parsed.luyenTap.forEach((chunk, idx) => {
+                const body = extractBody(chunk);
+                const solText = extractLoigiaiText(body) || stripLoigiaiBlocks(body).trim();
+                const def = estimateLineCount(solText, 0.47);
+                const div = document.createElement('div');
+                div.className = "p-2.5 bg-white border border-gray-200 rounded-lg shadow-sm flex items-center justify-between gap-2";
+                div.innerHTML = `
+                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-pen text-teal-500 mr-1"></i>Câu ${idx + 1}</span>
+                    <span class="flex items-center gap-1">
+                        <span class="text-[11px] text-gray-400">dòng kẻ:</span>
+                        <input type="number" min="1" max="40" data-luyentap-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-teal-500" title="Số dòng kẻ cho câu này">
+                    </span>
+                `;
+                container.appendChild(div);
+            });
+
+            if (parsed.btvn.length > 0) {
+                container.appendChild(sectionHeader('Bài tập về nhà', 'text-orange-700'));
+            }
+            parsed.btvn.forEach((chunk, idx) => {
+                const body = extractBody(chunk);
+                const solText = extractLoigiaiText(body) || stripLoigiaiBlocks(body).trim();
+                const def = estimateLineCount(solText, 0.47);
+                const div = document.createElement('div');
+                div.className = "p-2.5 bg-white border border-gray-200 rounded-lg shadow-sm flex items-center justify-between gap-2";
+                div.innerHTML = `
+                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-house text-orange-500 mr-1"></i>Bài ${idx + 1}</span>
+                    <span class="flex items-center gap-1">
+                        <span class="text-[11px] text-gray-400">dòng kẻ:</span>
+                        <input type="number" min="1" max="40" data-btvn-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-orange-500" title="Số dòng kẻ cho bài này">
+                    </span>
+                `;
+                container.appendChild(div);
+            });
+
+            container.querySelectorAll('.parallel-lines-input').forEach(inp => {
+                inp.addEventListener('input', function() {
+                    const val = parseInt(this.value, 10);
+                    if (this.dataset.dangIdx !== undefined) {
+                        const idx = parseInt(this.dataset.dangIdx, 10);
+                        const field = this.dataset.field;
+                        if (!parallelLineOverrides.dangs[idx]) parallelLineOverrides.dangs[idx] = {};
+                        if (val > 0) parallelLineOverrides.dangs[idx][field] = val;
+                        else delete parallelLineOverrides.dangs[idx][field];
+                    } else if (this.dataset.luyentapIdx !== undefined) {
+                        const idx = parseInt(this.dataset.luyentapIdx, 10);
+                        if (val > 0) parallelLineOverrides.luyenTap[idx] = val;
+                        else delete parallelLineOverrides.luyenTap[idx];
+                    } else if (this.dataset.btvnIdx !== undefined) {
+                        const idx = parseInt(this.dataset.btvnIdx, 10);
+                        if (val > 0) parallelLineOverrides.btvn[idx] = val;
+                        else delete parallelLineOverrides.btvn[idx];
+                    }
+                });
+            });
+
+            document.getElementById('selectionCount').innerText = `${parsed.dangs.length} dạng, ${parsed.luyenTap.length} luyện tập, ${parsed.btvn.length} về nhà`;
+            showToast(`Đã phân tích! Có thể chỉnh số dòng kẻ cho từng mục bên dưới nếu muốn, rồi bấm "Tạo File Main.tex".`);
+        }
+
         function parseContent() {
             const input = document.getElementById("inputLatex").value;
             const mode = document.getElementById("modeSelect").value;
@@ -1592,6 +1972,15 @@ ${footerMottoLine}
             if (!input.trim()) {
                 container.innerHTML = "<p class='text-sm text-gray-500 italic text-center mt-5'>Vui lòng nhập nội dung trước khi phân tích.</p>";
                 updateSelectionCount();
+                return;
+            }
+
+            // Phiếu Học Tập Song Song có cấu trúc riêng (\dang lồng \pp/\vidu/\thuchanh) không phù hợp với
+            // kiểu tick-chọn từng câu như các chế độ khác, nhưng vẫn dùng nút "Phân Tích" để xem trước danh
+            // sách Dạng/Luyện Tập/BTVN và cho phép TÙY CHỈNH số dòng kẻ làm bài của từng mục nếu muốn (bỏ
+            // qua bước này vẫn tạo file bình thường với số dòng tự ước lượng như trước).
+            if (mode === 'parallel') {
+                renderParallelPreview(input);
                 return;
             }
 
@@ -1694,6 +2083,36 @@ ${footerMottoLine}
             const mode = document.getElementById("modeSelect").value;
             let output = "";
             let successMsg = "Tạo mã LaTeX thành công!";
+
+            // Phiếu Học Tập Song Song: đọc thẳng nội dung thô đã dán ở ô "Nhập Mã Nguồn" (không qua bước
+            // Phân Tích/tick chọn từng câu như các chế độ khác) vì cấu trúc \dang{...} lồng \pp/\vidu/\thuchanh
+            // cần được bóc tách riêng bằng parseParallelDoc().
+            if (mode === 'parallel') {
+                const rawInput = document.getElementById("inputLatex").value;
+                if (!rawInput.trim()) {
+                    showToast("Vui lòng dán nội dung (hoặc dùng 'Prompt Phiếu Song Song' để nhờ AI soạn) trước khi tạo file!");
+                    return;
+                }
+                const parsed = parseParallelDoc(rawInput);
+                if (parsed.dangs.length === 0 && parsed.luyenTap.length === 0 && parsed.btvn.length === 0) {
+                    showToast("Không tìm thấy khối \\dang, \\begin{ex} hoặc \\begin{bt} nào hợp lệ trong nội dung đã dán!");
+                    return;
+                }
+                const parallelCompactPrint = document.getElementById("parallelCompactPrint").checked;
+                const parallelHideViduSolution = document.getElementById("parallelHideViduSolution").checked;
+                const parallelLinesBelow = document.getElementById("parallelLinesBelow").checked;
+                const parallelChapter = document.getElementById("parallelChapterInput").value;
+                const parallelLesson = document.getElementById("parallelLessonInput").value;
+                const parallelTeacher = document.getElementById("parallelTeacherInput").value;
+                const bodyContent = buildParallelBody(parsed, parallelCompactPrint, parallelHideViduSolution, parallelLinesBelow, parallelLineOverrides);
+                const solutionsPage = buildParallelSolutionsPage(parsed, parallelHideViduSolution);
+                const headerBlock = getParallelHeader(parallelChapter, parallelLesson, parallelTeacher);
+                output = getParallelPreamble(parallelCompactPrint) + "\n\\begin{document}\n\n" + headerBlock + "\n\n" + bodyContent + parallelFooter + "\n\n" + solutionsPage + "\n\\end{document}";
+                document.getElementById("outputLatex").value = output;
+                successMsg = `Đã tạo Phiếu Học Tập Song Song: ${parsed.dangs.length} dạng toán, ${parsed.luyenTap.length} câu luyện tập, ${parsed.btvn.length} câu về nhà, kèm trang lời giải riêng ở cuối!`;
+                showToast(successMsg);
+                return;
+            }
 
             // Nếu đang gõ bộ lọc, chỉ lấy những câu vừa được TICK CHỌN vừa khớp bộ lọc hiện tại
             // Đồng thời áp dụng luôn hình vẽ TikZ đã gắn riêng (nếu có) cho từng câu, theo đúng bố cục
@@ -2331,15 +2750,101 @@ ${rows}\\textbf{TỔNG ĐIỂM} & \\makebox[2.2cm]{\\dotfill} \\\\
             btn.classList.toggle('hover:bg-gray-100', !hasFigure);
         }
 
+        // Bỏ hẳn nội dung \loigiai{...} (hoặc \loigiai[...]{...}) ra khỏi văn bản trước khi ước lượng số
+        // dòng - đây là NGUYÊN NHÂN CHÍNH gây thừa dòng kẻ: lời giải chi tiết thường DÀI HƠN cả câu hỏi,
+        // nhưng ở chế độ "Chỉ in Đề"/"Đề + Dòng kẻ" (đúng lúc tính năng kẻ dòng này hay được dùng nhất)
+        // thì \loigiai không hề hiện ra trên trang - nếu vẫn tính độ dài của nó vào sẽ khiến số dòng kẻ
+        // bị thừa rất nhiều so với phần thực sự hiển thị. Dùng đếm ngoặc {} cân bằng (không phải regex
+        // ngoặc đơn giản) vì lời giải thường chứa công thức lồng ngoặc như \frac{a}{b}.
+        function stripLoigiaiBlocks(text) {
+            let result = '';
+            let i = 0;
+            const re = /\\loigiai\s*(\[[^\]]*\])?\s*\{/;
+            while (i < text.length) {
+                const rest = text.slice(i);
+                const m = re.exec(rest);
+                if (!m) { result += rest; break; }
+                result += rest.slice(0, m.index);
+                const braceStart = i + m.index + m[0].length - 1;
+                let depth = 0, j = braceStart;
+                do {
+                    if (text[j] === '{') depth++;
+                    else if (text[j] === '}') depth--;
+                    j++;
+                } while (depth > 0 && j <= text.length);
+                i = j; // bỏ qua toàn bộ khối \loigiai{...} vừa tìm thấy
+            }
+            return result;
+        }
+
+        // Lấy RIÊNG nội dung bên trong \loigiai{...} (hoặc \loigiai[...]{...}) - ngược lại với
+        // stripLoigiaiBlocks (loại bỏ). Dùng khi cần ước lượng số dòng kẻ để HỌC SINH TỰ LÀM BÀI sao cho
+        // đủ chỗ tương đương với chính lời giải thật (ví dụ: hộp Ví dụ mẫu/Thực hành ở Phiếu Song Song khi
+        // đã ẩn lời giải - lúc này khoảng trống dành cho học sinh viết phải to bằng đúng lời giải, không
+        // phải to bằng đề bài). Nếu có nhiều khối \loigiai, nối lại (hiếm khi xảy ra). Trả về '' nếu không
+        // tìm thấy khối \loigiai nào.
+        function extractLoigiaiText(text) {
+            let result = '';
+            let i = 0;
+            const re = /\\loigiai\s*(\[[^\]]*\])?\s*\{/;
+            while (i < text.length) {
+                const rest = text.slice(i);
+                const m = re.exec(rest);
+                if (!m) break;
+                const braceStart = i + m.index + m[0].length - 1;
+                let depth = 0, j = braceStart;
+                do {
+                    if (text[j] === '{') depth++;
+                    else if (text[j] === '}') depth--;
+                    j++;
+                } while (depth > 0 && j <= text.length);
+                result += text.slice(braceStart + 1, j - 1) + '\n';
+                i = j;
+            }
+            return result.trim();
+        }
+
+        // Ước lượng số dòng cần kẻ ở cột phải sao cho gần khớp với độ dài câu hỏi bên trái - tính HOÀN
+        // TOÀN ở phía JavaScript (không đo bằng \setbox/\ht trong LaTeX) để tránh xung đột với các thanh
+        // ghi (box register) mà tcolorbox/các gói khác trong preamble có thể đang dùng, từng gây lỗi
+        // trang trắng/kẻ dòng biến mất khi câu hỏi có \shortans hoặc \choiceTF phức tạp.
+        // Cách làm: bỏ phần \loigiai (không hiện ở chế độ đang dùng tính năng này), bỏ các lệnh LaTeX
+        // (\command, {, }, $) để lấy văn bản thuần, tách theo \item / xuống dòng thật làm các "đoạn"
+        // riêng (mỗi ý a), b), c), d) tính ít nhất 1 dòng), rồi ước lượng số dòng bị ngắt trong mỗi đoạn
+        // theo số ký tự/dòng phù hợp với bề rộng cột (cột rộng hơn chứa được nhiều ký tự/dòng hơn).
+        function estimateLineCount(bodyText, textWidthFraction) {
+            const charsPerLine = textWidthFraction >= 0.6 ? 68 : 48;
+            const cleanedText = stripLoigiaiBlocks(bodyText);
+            const segments = cleanedText
+                .split(/\\item\b|\n/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+            if (segments.length === 0) return 3;
+            let totalLines = 0;
+            segments.forEach(seg => {
+                const stripped = seg
+                    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, ' ')
+                    .replace(/[{}$\\]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (stripped.length === 0) return;
+                totalLines += Math.max(1, Math.ceil(stripped.length / charsPerLine));
+            });
+            return Math.min(25, Math.max(3, totalLines + 1));
+        }
+
         // Tách \begin{ex/bt}[...]...\end{ex/bt} thành (thẻ mở, thân, thẻ đóng) rồi bọc thân câu hỏi theo
         // 1 trong 3 bố cục: '13' = 2/3 văn bản - 1/3 hình (mặc định), '12' = 1/2 - 1/2, 'below' = hình
         // nằm dưới câu hỏi (không chia cột). Nếu nội dung không đúng khuôn dạng \begin{ex|bt}...\end{ex|bt}
         // thì trả về nguyên văn (an toàn).
-        function wrapChunkWithFigure(content, tikzCode, layoutMode) {
+        function wrapChunkWithFigure(content, tikzCode, layoutMode, lineOverride) {
             const m = content.match(/^(\\begin\{(ex|bt)\}(?:\[[^\]]*\])?)([\s\S]*)(\\end\{\2\})\s*$/);
             if (!m) return content;
             const [, openTag, , body, closeTag] = m;
             const mode = layoutMode || '13';
+            // lineOverride: số dòng kẻ do giáo viên tự chỉnh ở bước "Phân Tích" (ô previewContainer) - nếu
+            // có (số nguyên dương) thì dùng THẲNG số này, bỏ qua estimateLineCount tự động bên dưới.
+            const hasOverride = Number.isFinite(lineOverride) && lineOverride > 0;
 
             // \raisebox{-\height}{...} bọc quanh mã hình vẽ: MẤU CHỐT để "mép trên" hình vẽ (chứ không
             // phải gốc tọa độ (0,0) nội bộ của tikzpicture) trở thành đường mốc neo với minipage[t], nhờ
@@ -2355,20 +2860,44 @@ ${tikzCode.trim()}
                 return openTag + stacked + closeTag;
             }
 
+            if (mode === 'linesBelow') {
+                // Dòng kẻ nằm NGANG HÀNG PHÍA DƯỚI câu hỏi, chiếm trọn chiều ngang trang (không chia cột) -
+                // dùng cho Phiếu Song Song khi giáo viên không muốn kiểu 2 cột song song ở phần Luyện Tập/BTVN.
+                const estimatedLines = hasOverride ? lineOverride : estimateLineCount(body, 0.94);
+                const neededSpaceCm = (estimatedLines * 0.32 + 1.4).toFixed(1);
+                const stacked = `\\par\\noindent
+${body.trim()}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
+`;
+                return `\\needspace{${neededSpaceCm}cm}\n` + openTag + stacked + closeTag;
+            }
+
             if (mode === 'lines' || mode === 'lines12') {
                 // Cột phải 1/3 hoặc 1/2: không phải hình vẽ mà là vài dòng kẻ mờ, nhỏ để học sinh làm bài
                 // trực tiếp - dùng chung tinh thần với writingAreaBlock nhưng thu nhỏ để vừa cột hẹp.
                 const linesTextWidth = mode === 'lines12' ? '0.47' : '0.64';
                 const linesColWidth = mode === 'lines12' ? '0.47' : '0.30';
+                // SỐ DÒNG KẺ được ước lượng SẴN ở JavaScript (estimateLineCount) theo độ dài câu hỏi bên
+                // trái rồi ghi thẳng thành 1 con số cố định vào mã LaTeX - KHÔNG đo bằng \setbox/\ht trong
+                // LaTeX (cách làm trước đây từng gây xung đột thanh ghi box với tcolorbox/\shortans, khiến
+                // dòng kẻ biến mất hoặc trang bị trắng với 1 số câu). Tiết kiệm giấy mà vẫn an toàn tuyệt đối.
+                const estimatedLines = hasOverride ? lineOverride : estimateLineCount(body, parseFloat(linesTextWidth));
+                // \needspace{...}: xin trước 1 khoảng trống ước lượng đủ cho CẢ khối (nhãn "Câu/Bài N." +
+                // cặp minipage) - nếu trang hiện tại không còn đủ chỗ, LaTeX ngắt trang NGAY TỪ TRƯỚC nhãn,
+                // tránh lỗi nhãn bị kẹt lại cuối trang còn nội dung/dòng kẻ thì trôi sang trang sau để lại
+                // khoảng trắng lớn (minipage vốn không thể tự ngắt trang giữa chừng). Ước lượng theo đúng
+                // số dòng kẻ đã tính (mỗi dòng ~0.32cm) cộng thêm khoảng đệm cho nhãn + dòng đầu/cuối.
+                const neededSpaceCm = (estimatedLines * 0.32 + 1.4).toFixed(1);
                 const linesCol = `\\par\\noindent
 \\begin{minipage}[t]{${linesTextWidth}\\linewidth}
 ${body.trim()}
 \\end{minipage}\\hfill
 \\begin{minipage}[t]{${linesColWidth}\\linewidth}
-\\foreach \\n in {1,...,7} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
+\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
 \\end{minipage}
 `;
-                return openTag + linesCol + closeTag;
+                return `\\needspace{${neededSpaceCm}cm}\n` + openTag + linesCol + closeTag;
             }
 
             const textWidth = mode === '12' ? '0.47' : '0.64';
@@ -2546,6 +3075,7 @@ ${noteText}
     title={\\faLightbulb\\quad KIẾN THỨC TRỌNG TÂM},fonttitle=\\bfseries,
     boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
     before skip=8pt,after skip=12pt,
+    coltext=${tpl.dark ? tpl.textColor : "black"},
     coltitle=${tpl.dark ? "black" : "white"},
     boxed title style={colback=${tpl.primary}!80!${tpl.mixWith},boxrule=0pt}
 ]
@@ -2659,6 +3189,349 @@ ${raw}
             document.execCommand("copy");
             window.getSelection().removeAllRanges();
             showToast("Đã copy prompt vào Clipboard!");
+        }
+
+        // ============ PHIẾU HỌC TẬP SONG SONG - modal ============
+        function openParallelPromptModal() {
+            const modal = document.getElementById("parallelPromptModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeParallelPromptModal() {
+            const modal = document.getElementById("parallelPromptModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function copyParallelPromptOutput() {
+            const textarea = document.getElementById("ppOutput");
+            if (!textarea.value) {
+                showToast("Chưa có prompt nào để copy, hãy bấm 'Tạo Prompt' trước!");
+                return;
+            }
+            textarea.select();
+            document.execCommand("copy");
+            window.getSelection().removeAllRanges();
+            showToast("Đã copy prompt vào Clipboard!");
+        }
+
+        // Trích 1 khối \tenlenh{...} (brace-balanced, dùng lại extractBraceGroups) ra khỏi content.
+        // Trả về {value, rest} - rest là content sau khi đã cắt bỏ khối \tenlenh{...} đó.
+        function extractNamedBlock(content, cmdName) {
+            const re = new RegExp('\\\\' + cmdName + '\\s*\\{');
+            const m = re.exec(content);
+            if (!m) return { value: '', rest: content };
+            const braceStart = m.index + m[0].length - 1;
+            const parsed = extractBraceGroups(content, braceStart, 1);
+            if (!parsed) return { value: '', rest: content };
+            const rest = content.slice(0, m.index) + content.slice(parsed.endIndex);
+            return { value: parsed.args[0].trim(), rest: rest };
+        }
+
+        // Tách nội dung đã dán ở ô "Nhập Mã Nguồn" (chế độ Phiếu Song Song) thành:
+        // - dangs: mảng {title, pp, vidu, thuchanh} ứng với mỗi \begin{dang}{Tên}...\end{dang}
+        // - luyenTap: các \begin{ex}...\end{ex} nằm NGOÀI mọi \dang (Phần Luyện Tập Tổng Hợp)
+        // - btvn: các \begin{bt}...\end{bt} nằm NGOÀI mọi \dang (Bài Tập Về Nhà)
+        function parseParallelDoc(raw) {
+            const dangs = [];
+            const dangRanges = [];
+            const dangOpenRe = /\\begin\{dang\}\{([^}]*)\}/g;
+            let m;
+            while ((m = dangOpenRe.exec(raw)) !== null) {
+                const openEnd = m.index + m[0].length;
+                const endRe = /\\end\{dang\}/g;
+                endRe.lastIndex = openEnd;
+                const endMatch = endRe.exec(raw);
+                if (!endMatch) continue;
+                const body = raw.slice(openEnd, endMatch.index);
+                const ppBlock = extractNamedBlock(body, 'pp');
+                const viduBlock = extractNamedBlock(ppBlock.rest, 'vidu');
+                const thuchanhBlock = extractNamedBlock(viduBlock.rest, 'thuchanh');
+                dangs.push({
+                    title: m[1].trim(),
+                    pp: ppBlock.value,
+                    vidu: viduBlock.value,
+                    thuchanh: thuchanhBlock.value
+                });
+                const blockEnd = endRe.lastIndex;
+                dangRanges.push([m.index, blockEnd]);
+                dangOpenRe.lastIndex = blockEnd;
+            }
+
+            // Cắt bỏ toàn bộ các khối \dang khỏi văn bản, phần còn lại chỉ còn các \begin{ex}/\begin{bt}
+            // độc lập (Luyện Tập Tổng Hợp / Bài Tập Về Nhà).
+            let cleaned = '';
+            let cursor = 0;
+            dangRanges.forEach(([start, end]) => {
+                cleaned += raw.slice(cursor, start);
+                cursor = end;
+            });
+            cleaned += raw.slice(cursor);
+
+            const luyenTap = [];
+            const btvn = [];
+            const chunkRe = /\\begin\{(ex|bt)\}(?:\[.*?\])?[\s\S]*?\\end\{\1\}/g;
+            let cm;
+            while ((cm = chunkRe.exec(cleaned)) !== null) {
+                if (cm[1] === 'ex') luyenTap.push(cm[0]);
+                else btvn.push(cm[0]);
+            }
+            return { dangs, luyenTap, btvn };
+        }
+
+        // Xây 1 khối "DẠNG N" hoàn chỉnh: tiêu đề + phương pháp + 2 cột song song
+        // (Ví dụ mẫu | Thực hành tương tự - có dòng kẻ, lời giải ẩn tới trang cuối).
+        // LƯU Ý QUAN TRỌNG: đã THỬ dùng tcolorbox "raster" (tcbitemize + raster equal height=all) để ép 2
+        // hộp cao bằng nhau tuyệt đối, nhưng cơ chế đó cần thông tin đo chiều cao ghi trong file .aux từ
+        // LẦN BIÊN DỊCH TRƯỚC (giống \pageref) - ở LẦN BIÊN DỊCH ĐẦU TIÊN (chưa có .aux), 2 hộp bị xếp
+        // SAI VỊ TRÍ hoàn toàn (không nằm cạnh nhau, cách nhau khoảng trắng lớn trông như bị mất nội dung).
+        // Vì nhiều người chỉ biên dịch 1 lần (Overleaf/trình biên dịch online chỉ chạy 1 lượt), cách này
+        // KHÔNG AN TOÀN nên đã bỏ, quay lại dùng 2 \minipage[t] độc lập (luôn đúng ngay từ lần biên dịch
+        // đầu tiên). Để 2 cột gần bằng nhau mà KHÔNG cần đo bằng LaTeX (\setbox/\ht từng gây xung đột thanh
+        // ghi box với tcolorbox trước đây), số dòng kẻ của cột phải được TÍNH BÙ theo chiều cao ước lượng
+        // của cột trái bằng estimateLineCount() (JS) - xem biến estimatedLines bên dưới.
+        function buildDangBlock(dang, index, compactPrint, hideViduSolution, lineOverride) {
+            const viduRaw = (dang.vidu || '').trim();
+            const thuchanhRaw = (dang.thuchanh || '').trim();
+            const thuchanhClean = stripLoigiaiBlocks(thuchanhRaw).trim();
+            const boxPad = compactPrint ? '1mm' : '1.5mm';
+            const lineGap = compactPrint ? '0.24cm' : '0.32cm';
+            const blockGap = compactPrint ? '\\par\\medskip' : '\\par\\bigskip';
+            const thuchanhOwnLines = estimateLineCount(thuchanhClean, 0.47);
+            // lineOverride: số dòng kẻ tự chỉnh ở bước "Phân Tích" cho RIÊNG dạng này (dạng { vidu, thuchanh }).
+            // Có key nào thì dùng thẳng số đó, bỏ qua ước lượng tự động của riêng key đó.
+            const ov = lineOverride || {};
+            const hasViduOv = Number.isFinite(ov.vidu) && ov.vidu > 0;
+            const hasThuchanhOv = Number.isFinite(ov.thuchanh) && ov.thuchanh > 0;
+
+            const ppLine = dang.pp ? `\\noindent\\textbf{\\color{teal!60!black}Phương pháp:}\\par ${dang.pp}\\par\\smallskip\n` : '';
+
+            let viduDisplay, viduBox, thuchanhBox;
+            if (hideViduSolution) {
+                // Khi ẩn lời giải: Ví dụ mẫu cũng chỉ hiện đề + dòng kẻ để học sinh tự làm, giống hệt cột
+                // Thực hành - lời giải thật sẽ chỉ hiện lại ở trang Lời Giải cuối phiếu.
+                // QUAN TRỌNG: số dòng kẻ phải ước lượng theo ĐỘ DÀI CHÍNH LỜI GIẢI (lấy bằng
+                // extractLoigiaiText, ngược với stripLoigiaiBlocks) chứ KHÔNG phải theo đề bài - vì chỗ
+                // trống này là để học sinh viết ra 1 lời giải hoàn chỉnh, phải đủ chỗ tương đương lời giải
+                // thật, không phải chỉ đủ chỗ tương đương độ dài câu hỏi. Nếu không có \loigiai (hiếm) thì
+                // mới dùng tạm đề bài làm ước lượng dự phòng.
+                viduDisplay = stripLoigiaiBlocks(viduRaw).trim();
+                const viduLoigiaiText = extractLoigiaiText(viduRaw);
+                const viduLines = hasViduOv ? ov.vidu : estimateLineCount(viduLoigiaiText || viduDisplay, 0.47);
+                viduBox = `\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
+    title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=teal!55!black,boxrule=0pt}]
+${viduDisplay}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${viduLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\end{tcolorbox}`;
+                const thuchanhLoigiaiText = extractLoigiaiText(thuchanhRaw);
+                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : estimateLineCount(thuchanhLoigiaiText || thuchanhClean, 0.47);
+                thuchanhBox = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
+    title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=orange!60!black,boxrule=0pt}]
+${thuchanhClean}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\end{tcolorbox}`;
+            } else {
+                // Ví dụ mẫu hiện đầy đủ lời giải (cao hơn cột Thực hành đúng bằng phần lời giải đó) - bù lại
+                // bằng cách TĂNG số dòng kẻ bên Thực hành thêm đúng số dòng ước lượng của phần lời giải,
+                // để 2 cột gần bằng nhau mà không cần đo LaTeX thật (an toàn tuyệt đối, đúng ngay lần biên
+                // dịch đầu tiên).
+                viduDisplay = viduRaw;
+                viduBox = `\\begingroup
+\\renewcommand{\\loigiai}[2][]{\\par\\smallskip\\noindent{\\color{teal!70!black}\\faCheckCircle}\\;\\textbf{\\color{teal!70!black}Lời giải:}\\par #2\\par}
+\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
+    title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=teal!55!black,boxrule=0pt}]
+${viduDisplay}
+\\end{tcolorbox}
+\\endgroup`;
+                const viduTotalLines = estimateLineCount(viduRaw, 0.47);
+                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : Math.min(25, Math.max(3, thuchanhOwnLines, viduTotalLines - 1));
+                thuchanhBox = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
+    title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=orange!60!black,boxrule=0pt}]
+${thuchanhClean}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\end{tcolorbox}`;
+            }
+
+            return `${blockGap}\\noindent{\\large\\bfseries\\color{teal!70!black}DẠNG ${index + 1}: ${dang.title}}\\par\\smallskip
+${ppLine}\\noindent
+\\begin{minipage}[t]{0.487\\linewidth}
+${viduBox}
+\\end{minipage}\\hfill
+\\begin{minipage}[t]{0.487\\linewidth}
+${thuchanhBox}
+\\end{minipage}
+${blockGap}
+`;
+        }
+
+        // Ghép toàn bộ nội dung chính của Phiếu Song Song: Kiến Thức Trọng Tâm (dùng lại ô nhập chung) +
+        // các khối Dạng toán + Phần Luyện Tập Tổng Hợp + Bài Tập Về Nhà (đều dùng dòng kẻ 1/2 để tiết kiệm giấy).
+        function buildParallelBody(parsed, compactPrint, hideViduSolution, linesBelow, lineOverrides) {
+            const tealTpl = { solBoxBg: 'teal!5', primary: 'teal', mixWith: 'black', dark: false, textColor: 'black' };
+            let body = buildKnowledgeBox(tealTpl, false);
+            body += '\\setcounter{ex}{0}\n\\setcounter{bt}{0}\n\n';
+            const linesMode = linesBelow ? 'linesBelow' : 'lines12';
+            // lineOverrides: số dòng kẻ tự chỉnh ở bước "Phân Tích" (xem renderParallelPreview) - rỗng nếu
+            // người dùng bỏ qua bước đó, khi ấy mọi thứ dùng ước lượng tự động như trước (không đổi hành vi).
+            const ov = lineOverrides || { dangs: [], luyenTap: [], btvn: [] };
+
+            parsed.dangs.forEach((dang, idx) => {
+                body += buildDangBlock(dang, idx, compactPrint, hideViduSolution, ov.dangs[idx]) + '\n\n';
+            });
+
+            if (parsed.luyenTap.length > 0) {
+                body += '\\section*{PHẦN LUYỆN TẬP TỔNG HỢP}\n\\setcounter{ex}{0}\n\n';
+                parsed.luyenTap.forEach((chunk, idx) => {
+                    body += wrapChunkWithFigure(chunk, '', linesMode, ov.luyenTap[idx]) + '\n\n';
+                });
+            }
+
+            if (parsed.btvn.length > 0) {
+                body += '\\section*{BÀI TẬP VỀ NHÀ}\n\\textit{(Bài tương tự và nâng cao thêm để các em tự luyện ở nhà)}\n\\setcounter{bt}{0}\n\n';
+                parsed.btvn.forEach((chunk, idx) => {
+                    body += wrapChunkWithFigure(chunk, '', linesMode, ov.btvn[idx]) + '\n\n';
+                });
+            }
+
+            return body;
+        }
+
+        // Trang Lời Giải riêng ở cuối file: hiện lời giải phần Thực hành của từng dạng (ẩn ở đề), rồi
+        // lời giải Luyện Tập Tổng Hợp và Bài Tập Về Nhà (numbering reset để khớp với số thứ tự trong đề).
+        function buildParallelSolutionsPage(parsed, hideViduSolution) {
+            if (parsed.dangs.length === 0 && parsed.luyenTap.length === 0 && parsed.btvn.length === 0) {
+                return '';
+            }
+            let out = `\\clearpage
+\\begin{center}
+{\\Large\\bfseries\\color{teal!70!black}LỜI GIẢI CHI TIẾT}
+\\end{center}
+\\vspace{3mm}
+\\begingroup
+\\renewcommand{\\loigiai}[2][]{\\par\\smallskip\\noindent{\\color{teal!70!black}\\faCheckCircle}\\;\\textbf{\\color{teal!70!black}Lời giải:}\\par #2\\par\\smallskip}
+`;
+
+            parsed.dangs.forEach((dang, idx) => {
+                // Lời giải Ví dụ mẫu chỉ cần in lại ở đây khi đã bị ẩn trong đề (tùy chọn "Ẩn lời giải Ví dụ mẫu").
+                if (hideViduSolution && dang.vidu) {
+                    out += `\\noindent{\\bfseries\\color{teal!60!black}Dạng ${idx + 1} - Ví dụ mẫu: ${dang.title}}\\par\\smallskip
+${dang.vidu.trim()}
+\\par\\bigskip
+`;
+                }
+                if (!dang.thuchanh) return;
+                out += `\\noindent{\\bfseries\\color{orange!60!black}Dạng ${idx + 1} - Thực hành: ${dang.title}}\\par\\smallskip
+${dang.thuchanh.trim()}
+\\par\\bigskip
+`;
+            });
+
+            if (parsed.luyenTap.length > 0) {
+                out += `\\noindent{\\bfseries\\color{teal!70!black}Phần Luyện Tập Tổng Hợp}\\par\\smallskip
+\\setcounter{ex}{0}
+
+`;
+                parsed.luyenTap.forEach(chunk => { out += chunk + '\n\n'; });
+            }
+
+            if (parsed.btvn.length > 0) {
+                out += `\\noindent{\\bfseries\\color{teal!70!black}Bài Tập Về Nhà}\\par\\smallskip
+\\setcounter{bt}{0}
+
+`;
+                parsed.btvn.forEach(chunk => { out += chunk + '\n\n'; });
+            }
+
+            out += '\\endgroup\n';
+            return out;
+        }
+
+        function generateParallelPrompt() {
+            const topic = document.getElementById("ppTopic").value.trim() || "(Giáo viên tự chọn chủ đề phù hợp chương trình)";
+            const grade = document.getElementById("ppGrade").value;
+            const dangCount = parseInt(document.getElementById("ppDangCount").value, 10) || 3;
+            const countLuyenTap = parseInt(document.getElementById("ppCountLuyenTap").value, 10) || 0;
+            const countBTVN = parseInt(document.getElementById("ppCountBTVN").value, 10) || 0;
+            const notes = document.getElementById("ppNotes").value.trim() || "Không có";
+
+            const lines = [];
+            lines.push("Bạn là giáo viên Toán THPT giàu kinh nghiệm, giỏi soạn phiếu học tập theo hướng dạy hiểu bản chất, có phương pháp làm bài rõ ràng, dành cho đối tượng học sinh TRUNG BÌNH KHÁ (không quá khó, không đánh đố).");
+            lines.push("");
+            lines.push("Hãy soạn một PHIẾU HỌC TẬP SONG SONG (Phương pháp - Ví dụ mẫu - Thực hành) bằng mã LaTeX theo ĐÚNG cú pháp dưới đây, để dán trực tiếp vào công cụ \"LaTeX Pro Builder\".");
+            lines.push("");
+            lines.push("THÔNG TIN CHUYÊN ĐỀ");
+            lines.push("- Chủ đề: " + topic);
+            lines.push("- Khối lớp: " + grade);
+            lines.push("- Số dạng toán cần soạn: " + dangCount);
+            lines.push("- Số câu Phần Luyện Tập Tổng Hợp (tự luận): " + countLuyenTap);
+            lines.push("- Số câu Bài Tập Về Nhà, gồm câu tương tự và câu nâng cao hơn (tự luận): " + countBTVN);
+            lines.push("- Ghi chú thêm: " + notes);
+            lines.push("");
+            lines.push("YÊU CẦU BẮT BUỘC VỀ ĐỊNH DẠNG - PHẢI TUÂN THỦ CHÍNH XÁC CÚ PHÁP SAU:");
+            lines.push("");
+            lines.push("1) Mỗi DẠNG TOÁN dùng đúng khung sau (lặp lại đủ " + dangCount + " dạng, xếp từ dễ đến khó):");
+            lines.push("\\begin{dang}{<Tên dạng toán, ngắn gọn>}");
+            lines.push("\\pp{");
+            lines.push("<Phương pháp làm dạng này, trình bày các bước ngắn gọn, dễ hiểu, học sinh trung bình khá áp dụng được ngay>");
+            lines.push("}");
+            lines.push("\\vidu{");
+            lines.push("<Đề bài 1 ví dụ mẫu MINH HOẠ đúng dạng trên, dạng TỰ LUẬN (không trắc nghiệm), công thức đặt trong $...$>");
+            lines.push("\\loigiai{");
+            lines.push("<Lời giải chi tiết từng bước cho ví dụ mẫu, trình bày rõ ràng như đang giảng cho học sinh>");
+            lines.push("}");
+            lines.push("}");
+            lines.push("\\thuchanh{");
+            lines.push("<Đề bài 1 câu THỰC HÀNH tương tự ví dụ mẫu (đổi số liệu/tình huống), dạng TỰ LUẬN, độ khó tương đương ví dụ mẫu>");
+            lines.push("\\loigiai{");
+            lines.push("<Lời giải chi tiết cho câu thực hành - phần này sẽ KHÔNG hiện ở đề, chỉ hiện ở trang Lời Giải cuối phiếu>");
+            lines.push("}");
+            lines.push("}");
+            lines.push("\\end{dang}");
+            lines.push("");
+            lines.push("2) Phần LUYỆN TẬP TỔNG HỢP (đặt SAU tất cả các khối \\dang ở trên) - dùng môi trường \"ex\", mỗi câu 1 khối, TỰ LUẬN, tổng hợp kiến thức mọi dạng vừa học, tạo đủ " + countLuyenTap + " câu:");
+            lines.push("\\begin{ex}");
+            lines.push("<Nội dung câu hỏi tự luận>");
+            lines.push("\\loigiai{");
+            lines.push("<Lời giải chi tiết>");
+            lines.push("}");
+            lines.push("\\end{ex}");
+            lines.push("");
+            lines.push("3) Phần BÀI TẬP VỀ NHÀ (đặt SAU cùng) - dùng môi trường \"bt\", mỗi câu 1 khối, TỰ LUẬN, tạo đủ " + countBTVN + " câu gồm cả câu tương tự bài đã học và câu nâng cao hơn 1 chút:");
+            lines.push("\\begin{bt}");
+            lines.push("<Nội dung câu hỏi tự luận>");
+            lines.push("\\loigiai{");
+            lines.push("<Lời giải chi tiết>");
+            lines.push("}");
+            lines.push("\\end{bt}");
+            lines.push("");
+            lines.push("QUY TẮC CHUNG");
+            lines.push("- Chỉ xuất ra các khối \\begin{dang}...\\end{dang} rồi tiếp đến các \\begin{ex}...\\end{ex} và \\begin{bt}...\\end{bt}, nối tiếp nhau theo ĐÚNG THỨ TỰ: tất cả \\dang trước, rồi Luyện Tập Tổng Hợp, rồi Bài Tập Về Nhà. KHÔNG thêm \\documentclass, \\begin{document} hay bất kỳ phần nào khác.");
+            lines.push("- TOÀN BỘ câu hỏi (ví dụ, thực hành, luyện tập, BTVN) đều là TỰ LUẬN - tuyệt đối không dùng \\choice hay \\choiceTF.");
+            lines.push("- Công thức toán luôn đặt trong dấu $...$, dùng cú pháp LaTeX chuẩn (amsmath).");
+            lines.push("- Độ khó phù hợp học sinh trung bình khá: đề bài rõ ràng, không đánh đố, số liệu đẹp, lời giải trình bày từng bước dễ theo dõi.");
+            lines.push("- Câu thực hành trong mỗi \\thuchanh phải cùng dạng, cùng mức độ với \\vidu tương ứng (chỉ đổi số liệu/ngữ cảnh) để học sinh áp dụng ngay phương pháp vừa học.");
+            lines.push("- QUAN TRỌNG - XUỐNG DÒNG CÁC Ý a), b), c)... hoặc (1), (2), (3)...: bất kỳ câu hỏi nào (trong \\pp, \\vidu, \\thuchanh, \\begin{ex}, \\begin{bt}) có nhiều ý/mệnh đề liệt kê kiểu a) b) c) d) hoặc (1) (2) (3) (4) thì TUYỆT ĐỐI KHÔNG viết liền thành 1 đoạn văn chạy liên tục - PHẢI đặt mỗi ý trên 1 dòng riêng bằng \\begin{enumerate}[label=...]...\\item...\\end{enumerate}. Ví dụ ĐÚNG:");
+            lines.push("  \\begin{enumerate}[label=\\alph*)]");
+            lines.push("  \\item Hôm nay trời đẹp quá!");
+            lines.push("  \\item Số 15 chia hết cho 2.");
+            lines.push("  \\end{enumerate}");
+            lines.push("  Ví dụ SAI (KHÔNG được viết như thế này): \"a) Hôm nay trời đẹp quá! b) Số 15 chia hết cho 2.\" liền trong 1 câu không xuống dòng.");
+
+            const prompt = lines.join("\n");
+            document.getElementById("ppOutput").value = prompt;
+            showToast("Đã tạo prompt! Hãy copy và dán vào AI.");
         }
     </script>
 </body>

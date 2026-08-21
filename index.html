@@ -1549,10 +1549,9 @@ ${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\
 
         // Tiêu đề Chương/Chủ đề + Bài + Giáo viên (giống phần Chuyên Đề & Phiếu Học Tập) - chỉ in khi
         // người dùng có nhập tương ứng, đặt ngay dưới khung thương hiệu, phía trên dòng Họ tên/Lớp.
-        const getParallelHeader = (chapterTitle, lessonTitle, teacherName) => {
+        const getParallelHeader = (chapterTitle, lessonTitle) => {
             const chapterSafe = escapeLatex(chapterTitle);
             const lessonSafe = escapeLatex(lessonTitle);
-            const teacherSafe = escapeLatex(teacherName) || "Vũ Tiến Lực - 0969068849";
 
             let titleBlock = "";
             if (chapterSafe && lessonSafe) {
@@ -2115,13 +2114,14 @@ ${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\
                 const parallelTeacher = document.getElementById("parallelTeacherInput").value;
                 const bodyContent = buildParallelBody(parsed, parallelCompactPrint, parallelHideViduSolution, parallelLinesBelow, parallelLineOverrides);
                 const solutionsPage = buildParallelSolutionsPage(parsed, parallelHideViduSolution);
-                const headerBlock = getParallelHeader(parallelChapter, parallelLesson, parallelTeacher);
-                // Tên Bài ở footer chỉ thực sự in ra khi VỪA bật tùy chọn "Ghi tên Bài ở footer" VỪA có
-                // nhập tên Bài (bỏ trống thì thôi). Tên Bài ở HEADER (góc trái, in đậm) thì LUÔN hiện khi
-                // có nhập tên Bài, không cần tick chọn riêng - đây là vị trí chính để nhận diện Bài học.
-                const footerLessonText = parallelFooterLesson ? escapeLatex(parallelLesson) : "";
+                const headerBlock = getParallelHeader(parallelChapter, parallelLesson);
+                // Tên Bài ở HEADER (góc trái, in đậm) LUÔN hiện khi có nhập tên Bài - đây là vị trí chính
+                // để nhận diện Bài học (đã bỏ hẳn việc lặp lại tên Bài ở footer).
                 const headerLessonText = escapeLatex(parallelLesson);
-                output = getParallelPreamble(parallelCompactPrint, parallelPageNumber, footerLessonText, headerLessonText) + "\n\\begin{document}\n\n" + pageStartBlock + headerBlock + "\n\n" + bodyContent + parallelFooter + "\n\n" + solutionsPage + "\n\\end{document}";
+                // Tên giáo viên ở footer ("Lớp Toán Thầy ...") lấy đúng tên đã nhập ở ô "Tên giáo viên" -
+                // nếu bỏ trống thì vẫn giữ mặc định như cũ ("Vũ Tiến Lực - 0969068849").
+                const teacherFooterText = escapeLatex(parallelTeacher) || "Vũ Tiến Lực - 0969068849";
+                output = getParallelPreamble(parallelCompactPrint, parallelPageNumber, teacherFooterText, headerLessonText) + "\n\\begin{document}\n\n" + pageStartBlock + headerBlock + "\n\n" + bodyContent + parallelFooter + "\n\n" + solutionsPage + "\n\\end{document}";
                 document.getElementById("outputLatex").value = output;
                 successMsg = `Đã tạo Phiếu Học Tập Song Song: ${parsed.dangs.length} dạng toán, ${parsed.luyenTap.length} câu luyện tập, ${parsed.btvn.length} câu về nhà, kèm trang lời giải riêng ở cuối!`;
                 showToast(successMsg);

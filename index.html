@@ -100,10 +100,18 @@
                             <input type="checkbox" id="parallelHideViduSolution" class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
                             <i class="fa-solid fa-eye-slash text-teal-500"></i> Ẩn lời giải Ví dụ mẫu
                         </label>
-                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Áp dụng cho phần 'Luyện Tập Tổng Hợp' và 'Bài Tập Về Nhà': nếu bật, dòng kẻ làm bài nằm NGANG HÀNG PHÍA DƯỚI câu hỏi (chiếm trọn chiều ngang trang), thay vì chia cột song song câu hỏi bên trái - dòng kẻ bên phải như mặc định.">
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Bỏ kiểu chia 2 cột song song trong TOÀN BỘ phiếu: ở mỗi Dạng, hộp 'Ví dụ mẫu' nằm TRÊN và hộp 'Thực hành' nằm DƯỚI (có dòng kẻ làm bài); ở phần Luyện Tập Tổng Hợp và Bài Tập Về Nhà, dòng kẻ làm bài cũng nằm NGAY DƯỚI câu hỏi (chiếm trọn chiều ngang trang) thay vì chia cột.">
                             <input type="checkbox" id="parallelLinesBelow" class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
-                            <i class="fa-solid fa-grip-lines text-teal-500"></i> Dòng kẻ dưới câu hỏi (Luyện tập/BTVN)
+                            <i class="fa-solid fa-grip-lines text-teal-500"></i> Bố cục dọc + dòng kẻ (bỏ 2 cột song song)
                         </label>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-teal-950 whitespace-nowrap cursor-pointer" title="Hiện số trang (Trang X/Y) ở góc phải chân trang. Bỏ chọn nếu không muốn đánh số trang.">
+                            <input type="checkbox" id="parallelPageNumber" checked class="w-3.5 h-3.5 text-teal-600 bg-white border-teal-300 rounded focus:ring-teal-500 cursor-pointer">
+                            <i class="fa-solid fa-list-ol text-teal-500"></i> Đánh số trang
+                        </label>
+                        <span class="text-xs font-bold text-teal-950 whitespace-nowrap"><i class="fa-solid fa-hashtag text-teal-500 mr-1"></i>Bắt đầu từ trang:</span>
+                        <input type="number" id="parallelStartPage" min="1" placeholder="Mặc định 1" class="bg-white border border-teal-300 text-teal-950 text-xs rounded focus:ring-teal-500 focus:border-teal-500 outline-none p-1 w-20" title="Số trang đầu tiên của phiếu sẽ được đánh số bắt đầu từ đây (chỉ có tác dụng khi đang bật 'Đánh số trang'). Để trống để đánh số như mặc định (bắt đầu từ trang 1).">
                     </div>
                 </div>
 
@@ -1135,7 +1143,7 @@
         \\draw[gray!10,line width=0.1pt] (0,0) grid[step=0.5cm] (\\linewidth,5.5cm);
     \\end{tikzpicture}` : `
     \\vspace*{\\fill}
-    \\foreach \\n in {1,...,12} {\\noindent\\textcolor{gray!15}{\\rule{\\linewidth}{0.2pt}}\\par\\vspace{0.45cm}}`;
+    \\foreach \\n in {1,...,12} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{0.45cm}}`;
 
             // Chế độ "In tiết kiệm giấy" (chỉ áp dụng bố cục Dọc A4 - Phiếu học tập): thu hẹp lề gần sát mép
             // nhất có thể mà hầu hết máy in gia đình/văn phòng vẫn in được (không phải in tràn lề/borderless),
@@ -1462,7 +1470,7 @@ ${footerMottoLine}
         // buildParallelSolutionsPage()). \True/\choice/\choiceTF vẫn định nghĩa phòng khi nội dung lỡ dùng,
         // dù chế độ này chủ yếu dành cho câu tự luận.
         // compactPrint = true: thu hẹp lề còn ~1cm (thay vì 2cm mặc định) để in tiết kiệm giấy hơn.
-        const getParallelPreamble = (compactPrint) => `\\documentclass[11pt,a4paper]{article}
+        const getParallelPreamble = (compactPrint, showPageNumber, teacherFooterText, headerLessonText) => `\\documentclass[11pt,a4paper]{article}
 \\usepackage[utf8]{vietnam}
 ${compactPrint
     ? "\\usepackage[includeheadfoot,left=1cm,right=1cm,top=1cm,bottom=1cm,headsep=4mm,footskip=6mm]{geometry}"
@@ -1533,11 +1541,9 @@ ${compactPrint
 
 \\pagestyle{fancy}
 \\fancyhf{}
-\\fancyhead[L]{\\small\\sffamily PHIẾU HỌC TẬP SONG SONG}
-\\fancyhead[R]{\\small\\sffamily Môn: Toán}
-\\fancyfoot[L]{\\small\\sffamily Lớp Toán Thầy Vũ Tiến Lực - 0969068849}
-\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\\pageref{LastPage}}
-\\renewcommand{\\headrulewidth}{0.4pt}
+${headerLessonText ? `\\fancyhead[L]{\\small\\sffamily\\bfseries ${headerLessonText}}\n` : ""}\\fancyhead[R]{\\small\\sffamily Môn: Toán}
+\\fancyfoot[L]{\\small\\sffamily Lớp Toán Thầy ${teacherFooterText}}
+${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\\pageref{LastPage}}\n" : ""}\\renewcommand{\\headrulewidth}{0.4pt}
 \\renewcommand{\\footrulewidth}{0.4pt}
 \\setlength{\\headheight}{16pt}`;
 
@@ -1570,16 +1576,12 @@ ${compactPrint
 `;
             }
 
-            // Không còn khung viền (tcolorbox) bao quanh tiêu đề như trước - chỉ còn dòng chữ căn giữa,
-            // gọn hơn khi in. Đã bỏ dòng "Thầy ..." ở đây vì trùng lặp với footer (đã có sẵn "Lớp Toán
-            // Thầy Vũ Tiến Lực - 0969068849" ở cuối mỗi trang).
-            return `\\begin{center}
-    \\sffamily{\\Large\\bfseries PHIẾU HỌC TẬP \\& CHUYÊN ĐỀ TOÁN HỌC}\\par
-    \\textit{Phương pháp - Ví dụ mẫu - Thực hành song song}
-\\end{center}
-\\vspace{4pt}
-${titleBlock}
-\\noindent\\textbf{Họ và tên học sinh:} \\dotfill
+            // Đã bỏ dòng tiêu đề cố định "PHIẾU HỌC TẬP & CHUYÊN ĐỀ TOÁN HỌC / Phương pháp - Ví dụ mẫu -
+            // Thực hành song song" (và cả dòng "PHIẾU HỌC TẬP SONG SONG" ở fancyhead góc trên trái) - giờ
+            // đầu phiếu chỉ còn đúng tên Chương/Bài do giáo viên tự nhập (nếu có), gọn hơn. Tên Bài chỉ lặp
+            // lại ở FOOTER (khi bật tùy chọn "Ghi tên Bài ở footer"), không hiện ở header nữa. Nếu không
+            // nhập Chương lẫn Bài, titleBlock rỗng nên phiếu vào thẳng dòng Họ tên/Lớp.
+            return `${titleBlock}\\noindent\\textbf{Họ và tên học sinh:} \\dotfill
 \\hfill\\textbf{Lớp:} \\makebox[3cm]{\\dotfill}
 `;
         };
@@ -2101,13 +2103,25 @@ ${titleBlock}
                 const parallelCompactPrint = document.getElementById("parallelCompactPrint").checked;
                 const parallelHideViduSolution = document.getElementById("parallelHideViduSolution").checked;
                 const parallelLinesBelow = document.getElementById("parallelLinesBelow").checked;
+                const parallelPageNumber = document.getElementById("parallelPageNumber").checked;
+                // Trang bắt đầu: chỉ có tác dụng khi đang bật "Đánh số trang" và có nhập số hợp lệ (>0) -
+                // để trống hoặc tắt đánh số trang thì mặc định vẫn đánh số bắt đầu từ 1 như bình thường.
+                const parallelStartPageRaw = document.getElementById("parallelStartPage").value;
+                const parallelStartPageNum = parseInt(parallelStartPageRaw, 10);
+                const parallelStartPage = (parallelPageNumber && parallelStartPageRaw !== "" && !isNaN(parallelStartPageNum) && parallelStartPageNum > 0) ? parallelStartPageNum : null;
+                const pageStartBlock = parallelStartPage ? `\\setcounter{page}{${parallelStartPage}}\n\n` : "";
                 const parallelChapter = document.getElementById("parallelChapterInput").value;
                 const parallelLesson = document.getElementById("parallelLessonInput").value;
                 const parallelTeacher = document.getElementById("parallelTeacherInput").value;
                 const bodyContent = buildParallelBody(parsed, parallelCompactPrint, parallelHideViduSolution, parallelLinesBelow, parallelLineOverrides);
                 const solutionsPage = buildParallelSolutionsPage(parsed, parallelHideViduSolution);
                 const headerBlock = getParallelHeader(parallelChapter, parallelLesson, parallelTeacher);
-                output = getParallelPreamble(parallelCompactPrint) + "\n\\begin{document}\n\n" + headerBlock + "\n\n" + bodyContent + parallelFooter + "\n\n" + solutionsPage + "\n\\end{document}";
+                // Tên Bài ở footer chỉ thực sự in ra khi VỪA bật tùy chọn "Ghi tên Bài ở footer" VỪA có
+                // nhập tên Bài (bỏ trống thì thôi). Tên Bài ở HEADER (góc trái, in đậm) thì LUÔN hiện khi
+                // có nhập tên Bài, không cần tick chọn riêng - đây là vị trí chính để nhận diện Bài học.
+                const footerLessonText = parallelFooterLesson ? escapeLatex(parallelLesson) : "";
+                const headerLessonText = escapeLatex(parallelLesson);
+                output = getParallelPreamble(parallelCompactPrint, parallelPageNumber, footerLessonText, headerLessonText) + "\n\\begin{document}\n\n" + pageStartBlock + headerBlock + "\n\n" + bodyContent + parallelFooter + "\n\n" + solutionsPage + "\n\\end{document}";
                 document.getElementById("outputLatex").value = output;
                 successMsg = `Đã tạo Phiếu Học Tập Song Song: ${parsed.dangs.length} dạng toán, ${parsed.luyenTap.length} câu luyện tập, ${parsed.btvn.length} câu về nhà, kèm trang lời giải riêng ở cuối!`;
                 showToast(successMsg);
@@ -2491,8 +2505,8 @@ ${rows}\\textbf{TỔNG ĐIỂM} & \\makebox[2.2cm]{\\dotfill} \\\\
 
 \\vspace{6pt}
 \\noindent\\textbf{Nhận xét của giáo viên:}\\\\[4pt]
-\\textcolor{gray!50}{\\rule{\\linewidth}{0.3pt}}\\\\[10pt]
-\\textcolor{gray!50}{\\rule{\\linewidth}{0.3pt}}
+\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\\\[10pt]
+\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}
 \\end{tcolorbox}
 \\end{center}
 `;
@@ -2868,7 +2882,7 @@ ${tikzCode.trim()}
                 const stacked = `\\par\\noindent
 ${body.trim()}
 \\vspace{2mm}
-\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
+\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{0.32cm}}
 `;
                 return `\\needspace{${neededSpaceCm}cm}\n` + openTag + stacked + closeTag;
             }
@@ -2894,7 +2908,7 @@ ${body.trim()}
 ${body.trim()}
 \\end{minipage}\\hfill
 \\begin{minipage}[t]{${linesColWidth}\\linewidth}
-\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.32cm}}
+\\foreach \\n in {1,...,${estimatedLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{0.32cm}}
 \\end{minipage}
 `;
                 return `\\needspace{${neededSpaceCm}cm}\n` + openTag + linesCol + closeTag;
@@ -3291,7 +3305,7 @@ ${raw}
         // đầu tiên). Để 2 cột gần bằng nhau mà KHÔNG cần đo bằng LaTeX (\setbox/\ht từng gây xung đột thanh
         // ghi box với tcolorbox trước đây), số dòng kẻ của cột phải được TÍNH BÙ theo chiều cao ước lượng
         // của cột trái bằng estimateLineCount() (JS) - xem biến estimatedLines bên dưới.
-        function buildDangBlock(dang, index, compactPrint, hideViduSolution, lineOverride) {
+        function buildDangBlock(dang, index, compactPrint, hideViduSolution, lineOverride, stackedLayout) {
             const viduRaw = (dang.vidu || '').trim();
             const thuchanhRaw = (dang.thuchanh || '').trim();
             const thuchanhClean = stripLoigiaiBlocks(thuchanhRaw).trim();
@@ -3306,6 +3320,59 @@ ${raw}
             const hasThuchanhOv = Number.isFinite(ov.thuchanh) && ov.thuchanh > 0;
 
             const ppLine = dang.pp ? `\\noindent\\textbf{\\color{teal!60!black}Phương pháp:}\\par ${dang.pp}\\par\\smallskip\n` : '';
+
+            if (stackedLayout) {
+                // Bố cục DỌC: Ví dụ mẫu ở TRÊN, Thực hành ở DƯỚI, không chia 2 cột song song - mỗi hộp
+                // chiếm trọn chiều ngang trang nên dùng 0.94 (thay vì 0.47 như bố cục 2 cột) để ước lượng
+                // số dòng kẻ cho khớp khổ rộng thực tế. Thực hành LUÔN có dòng kẻ (vốn luôn ẩn lời giải
+                // riêng - chỉ hiện ở trang Lời Giải cuối phiếu); Ví dụ mẫu chỉ có dòng kẻ khi đang bật "Ẩn
+                // lời giải Ví dụ mẫu", ngược lại hiện nguyên lời giải như bình thường (không cần dòng kẻ).
+                // Không còn cần "bù" số dòng Thực hành theo chiều cao Ví dụ mẫu nữa (đó là mẹo riêng cho bố
+                // cục 2 cột để 2 hộp trông cao bằng nhau) - giờ ước lượng thẳng theo ĐỘ DÀI LỜI GIẢI THẬT
+                // của chính Thực hành, giống nguyên tắc đã áp dụng khi ẩn lời giải Ví dụ mẫu.
+                let viduBoxV;
+                if (hideViduSolution) {
+                    const viduDisplayV = stripLoigiaiBlocks(viduRaw).trim();
+                    const viduLoigiaiTextV = extractLoigiaiText(viduRaw);
+                    const viduLinesV = hasViduOv ? ov.vidu : estimateLineCount(viduLoigiaiTextV || viduDisplayV, 0.94);
+                    viduBoxV = `\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
+    title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=teal!55!black,boxrule=0pt}]
+${viduDisplayV}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${viduLinesV}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
+\\end{tcolorbox}`;
+                } else {
+                    viduBoxV = `\\begingroup
+\\renewcommand{\\loigiai}[2][]{\\par\\smallskip\\noindent{\\color{teal!70!black}\\faCheckCircle}\\;\\textbf{\\color{teal!70!black}Lời giải:}\\par #2\\par}
+\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
+    title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=teal!55!black,boxrule=0pt}]
+${viduRaw}
+\\end{tcolorbox}
+\\endgroup`;
+                }
+                const thuchanhLoigiaiTextV = extractLoigiaiText(thuchanhRaw);
+                const thuchanhLinesV = hasThuchanhOv ? ov.thuchanh : estimateLineCount(thuchanhLoigiaiTextV || thuchanhClean, 0.94);
+                const thuchanhBoxV = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
+    title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
+    boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
+    coltitle=white,boxed title style={colback=orange!60!black,boxrule=0pt}]
+${thuchanhClean}
+\\vspace{2mm}
+\\foreach \\n in {1,...,${thuchanhLinesV}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
+\\end{tcolorbox}`;
+
+                return `${blockGap}\\noindent{\\large\\bfseries\\color{teal!70!black}DẠNG ${index + 1}: ${dang.title}}\\par\\smallskip
+${ppLine}\\needspace{3cm}
+${viduBoxV}
+\\vspace{3mm}
+${thuchanhBoxV}
+${blockGap}
+`;
+            }
 
             let viduDisplay, viduBox, thuchanhBox;
             if (hideViduSolution) {
@@ -3325,7 +3392,7 @@ ${raw}
     coltitle=white,boxed title style={colback=teal!55!black,boxrule=0pt}]
 ${viduDisplay}
 \\vspace{2mm}
-\\foreach \\n in {1,...,${viduLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\foreach \\n in {1,...,${viduLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
 \\end{tcolorbox}`;
                 const thuchanhLoigiaiText = extractLoigiaiText(thuchanhRaw);
                 const thuchanhLines = hasThuchanhOv ? ov.thuchanh : estimateLineCount(thuchanhLoigiaiText || thuchanhClean, 0.47);
@@ -3335,7 +3402,7 @@ ${viduDisplay}
     coltitle=white,boxed title style={colback=orange!60!black,boxrule=0pt}]
 ${thuchanhClean}
 \\vspace{2mm}
-\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
 \\end{tcolorbox}`;
             } else {
                 // Ví dụ mẫu hiện đầy đủ lời giải (cao hơn cột Thực hành đúng bằng phần lời giải đó) - bù lại
@@ -3360,7 +3427,7 @@ ${viduDisplay}
     coltitle=white,boxed title style={colback=orange!60!black,boxrule=0pt}]
 ${thuchanhClean}
 \\vspace{2mm}
-\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!25}{\\rule{\\linewidth}{0.15pt}}\\par\\vspace{${lineGap}}}
+\\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
 \\end{tcolorbox}`;
             }
 
@@ -3388,7 +3455,7 @@ ${blockGap}
             const ov = lineOverrides || { dangs: [], luyenTap: [], btvn: [] };
 
             parsed.dangs.forEach((dang, idx) => {
-                body += buildDangBlock(dang, idx, compactPrint, hideViduSolution, ov.dangs[idx]) + '\n\n';
+                body += buildDangBlock(dang, idx, compactPrint, hideViduSolution, ov.dangs[idx], linesBelow) + '\n\n';
             });
 
             if (parsed.luyenTap.length > 0) {

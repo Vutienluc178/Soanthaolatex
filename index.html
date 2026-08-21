@@ -411,10 +411,22 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
+                        <label class="text-xs font-bold text-gray-600">Mức độ học sinh</label>
+                        <select id="ppLevel" class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400">
+                            <option value="yeu">Yếu - mất gốc, cần củng cố lại</option>
+                            <option value="tbkha" selected>Trung bình khá</option>
+                            <option value="kha">Khá</option>
+                            <option value="gioi">Giỏi - ôn thi HSG/chuyên</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="text-xs font-bold text-gray-600">Số dạng toán</label>
                         <input type="number" id="ppDangCount" value="3" min="1" max="8" class="w-full border border-gray-300 rounded-lg p-2 text-sm mt-1 outline-none focus:ring-2 focus:ring-teal-400">
                     </div>
-                    <div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="col-span-2">
                         <label class="text-xs font-bold text-gray-600">Số câu Luyện tập tổng hợp / Bài tập về nhà</label>
                         <div class="grid grid-cols-2 gap-2 mt-1">
                             <input type="number" id="ppCountLuyenTap" value="6" min="0" placeholder="Luyện tập" title="Số câu Luyện tập tổng hợp" class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-teal-400">
@@ -1528,6 +1540,14 @@ ${compactPrint
 \\newcommand{\\shortans}[2][]{%
     \\par\\nobreak\\smallskip\\noindent\\textbf{Đáp số: }\\makebox[4cm]{\\dotfill}%
 }
+\\newenvironment{itemchoice}{
+    \\begin{enumerate}[label=\\textbf{\\alph*)},leftmargin=1cm,itemsep=2pt]
+}{
+    \\end{enumerate}
+}
+\\newcommand{\\itemch}{\\item}
+\\newcommand{\\heva}[1]{\\left\\{\\begin{matrix}#1\\end{matrix}\\right.}
+\\newcommand{\\hoac}[1]{\\left[\\begin{matrix}#1\\end{matrix}\\right.}
 
 \\setlength{\\parindent}{0pt}
 \\setlength{\\parskip}{2pt}
@@ -1856,23 +1876,14 @@ ${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\
                 return h;
             };
 
-            // Lấy phần thân bên trong \begin{ex|bt}[...]...\end{ex|bt} (bỏ 2 thẻ) - dùng riêng để ước
-            // lượng số dòng cho Luyện Tập/BTVN, tương tự cách wrapChunkWithFigure tách thẻ.
-            const extractBody = (content) => {
-                const m = content.match(/^\\begin\{(ex|bt)\}(?:\[[^\]]*\])?([\s\S]*)\\end\{\1\}\s*$/);
-                return m ? m[2] : content;
-            };
-
             if (parsed.dangs.length > 0) {
                 container.appendChild(sectionHeader('Các dạng toán', 'text-teal-700'));
             }
             parsed.dangs.forEach((dang, idx) => {
-                const viduRaw = (dang.vidu || '').trim();
-                const thuchanhRaw = (dang.thuchanh || '').trim();
-                const viduSolText = extractLoigiaiText(viduRaw) || stripLoigiaiBlocks(viduRaw).trim();
-                const thuchanhSolText = extractLoigiaiText(thuchanhRaw) || stripLoigiaiBlocks(thuchanhRaw).trim();
-                const viduDefault = estimateLineCount(viduSolText, 0.47);
-                const thuchanhDefault = estimateLineCount(thuchanhSolText, 0.47);
+                // Mặc định 4 dòng kẻ cho mỗi khối (thay vì ước lượng theo độ dài lời giải) - giáo viên chỉnh
+                // trực tiếp ở ô số bên dưới nếu câu nào cần nhiều/ít chỗ hơn.
+                const viduDefault = 4;
+                const thuchanhDefault = 4;
                 const titleSafe = (dang.title || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
                 const div = document.createElement('div');
@@ -1897,16 +1908,15 @@ ${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\
                 container.appendChild(sectionHeader('Phần luyện tập tổng hợp', 'text-teal-700'));
             }
             parsed.luyenTap.forEach((chunk, idx) => {
-                const body = extractBody(chunk);
-                const solText = extractLoigiaiText(body) || stripLoigiaiBlocks(body).trim();
-                const def = estimateLineCount(solText, 0.47);
+                const isMc = classifyQuestionType(chunk) === 'mc';
+                const def = isMc ? 0 : 4;
                 const div = document.createElement('div');
                 div.className = "p-2.5 bg-white border border-gray-200 rounded-lg shadow-sm flex items-center justify-between gap-2";
                 div.innerHTML = `
-                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-pen text-teal-500 mr-1"></i>Câu ${idx + 1}</span>
+                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-pen text-teal-500 mr-1"></i>Câu ${idx + 1}${isMc ? ' <span class="text-[10px] font-normal text-gray-400">(TN 4 đáp án - mặc định không kẻ dòng)</span>' : ''}</span>
                     <span class="flex items-center gap-1">
                         <span class="text-[11px] text-gray-400">dòng kẻ:</span>
-                        <input type="number" min="1" max="40" data-luyentap-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-teal-500" title="Số dòng kẻ cho câu này">
+                        <input type="number" min="0" max="40" data-luyentap-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-teal-500" title="Số dòng kẻ cho câu này (0 = không kẻ dòng)">
                     </span>
                 `;
                 container.appendChild(div);
@@ -1916,16 +1926,15 @@ ${showPageNumber !== false ? "\\fancyfoot[R]{\\small\\sffamily Trang \\thepage/\
                 container.appendChild(sectionHeader('Bài tập về nhà', 'text-orange-700'));
             }
             parsed.btvn.forEach((chunk, idx) => {
-                const body = extractBody(chunk);
-                const solText = extractLoigiaiText(body) || stripLoigiaiBlocks(body).trim();
-                const def = estimateLineCount(solText, 0.47);
+                const isMc = classifyQuestionType(chunk) === 'mc';
+                const def = isMc ? 0 : 4;
                 const div = document.createElement('div');
                 div.className = "p-2.5 bg-white border border-gray-200 rounded-lg shadow-sm flex items-center justify-between gap-2";
                 div.innerHTML = `
-                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-house text-orange-500 mr-1"></i>Bài ${idx + 1}</span>
+                    <span class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-house text-orange-500 mr-1"></i>Bài ${idx + 1}${isMc ? ' <span class="text-[10px] font-normal text-gray-400">(TN 4 đáp án - mặc định không kẻ dòng)</span>' : ''}</span>
                     <span class="flex items-center gap-1">
                         <span class="text-[11px] text-gray-400">dòng kẻ:</span>
-                        <input type="number" min="1" max="40" data-btvn-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-orange-500" title="Số dòng kẻ cho bài này">
+                        <input type="number" min="0" max="40" data-btvn-idx="${idx}" value="${def}" class="parallel-lines-input w-16 border border-gray-300 rounded p-1 text-xs outline-none focus:ring-1 focus:ring-orange-500" title="Số dòng kẻ cho bài này (0 = không kẻ dòng)">
                     </span>
                 `;
                 container.appendChild(div);
@@ -2851,7 +2860,7 @@ ${rows}\\textbf{TỔNG ĐIỂM} & \\makebox[2.2cm]{\\dotfill} \\\\
         // 1 trong 3 bố cục: '13' = 2/3 văn bản - 1/3 hình (mặc định), '12' = 1/2 - 1/2, 'below' = hình
         // nằm dưới câu hỏi (không chia cột). Nếu nội dung không đúng khuôn dạng \begin{ex|bt}...\end{ex|bt}
         // thì trả về nguyên văn (an toàn).
-        function wrapChunkWithFigure(content, tikzCode, layoutMode, lineOverride) {
+        function wrapChunkWithFigure(content, tikzCode, layoutMode, lineOverride, fixedDefaultLines) {
             const m = content.match(/^(\\begin\{(ex|bt)\}(?:\[[^\]]*\])?)([\s\S]*)(\\end\{\2\})\s*$/);
             if (!m) return content;
             const [, openTag, , body, closeTag] = m;
@@ -2859,6 +2868,10 @@ ${rows}\\textbf{TỔNG ĐIỂM} & \\makebox[2.2cm]{\\dotfill} \\\\
             // lineOverride: số dòng kẻ do giáo viên tự chỉnh ở bước "Phân Tích" (ô previewContainer) - nếu
             // có (số nguyên dương) thì dùng THẲNG số này, bỏ qua estimateLineCount tự động bên dưới.
             const hasOverride = Number.isFinite(lineOverride) && lineOverride > 0;
+            // fixedDefaultLines: nếu được truyền vào (chỉ Phiếu Song Song dùng), dùng LUÔN số cố định này
+            // làm mặc định thay vì estimateLineCount tự ước lượng theo độ dài câu hỏi - Chuyên Đề/Đề thi
+            // không truyền tham số này nên vẫn giữ nguyên hành vi ước lượng thông minh như trước.
+            const autoLines = (n) => Number.isFinite(fixedDefaultLines) ? fixedDefaultLines : n;
 
             // \raisebox{-\height}{...} bọc quanh mã hình vẽ: MẤU CHỐT để "mép trên" hình vẽ (chứ không
             // phải gốc tọa độ (0,0) nội bộ của tikzpicture) trở thành đường mốc neo với minipage[t], nhờ
@@ -2877,7 +2890,7 @@ ${tikzCode.trim()}
             if (mode === 'linesBelow') {
                 // Dòng kẻ nằm NGANG HÀNG PHÍA DƯỚI câu hỏi, chiếm trọn chiều ngang trang (không chia cột) -
                 // dùng cho Phiếu Song Song khi giáo viên không muốn kiểu 2 cột song song ở phần Luyện Tập/BTVN.
-                const estimatedLines = hasOverride ? lineOverride : estimateLineCount(body, 0.94);
+                const estimatedLines = hasOverride ? lineOverride : autoLines(estimateLineCount(body, 0.94));
                 const neededSpaceCm = (estimatedLines * 0.32 + 1.4).toFixed(1);
                 const stacked = `\\par\\noindent
 ${body.trim()}
@@ -2896,7 +2909,7 @@ ${body.trim()}
                 // trái rồi ghi thẳng thành 1 con số cố định vào mã LaTeX - KHÔNG đo bằng \setbox/\ht trong
                 // LaTeX (cách làm trước đây từng gây xung đột thanh ghi box với tcolorbox/\shortans, khiến
                 // dòng kẻ biến mất hoặc trang bị trắng với 1 số câu). Tiết kiệm giấy mà vẫn an toàn tuyệt đối.
-                const estimatedLines = hasOverride ? lineOverride : estimateLineCount(body, parseFloat(linesTextWidth));
+                const estimatedLines = hasOverride ? lineOverride : autoLines(estimateLineCount(body, parseFloat(linesTextWidth)));
                 // \needspace{...}: xin trước 1 khoảng trống ước lượng đủ cho CẢ khối (nhãn "Câu/Bài N." +
                 // cặp minipage) - nếu trang hiện tại không còn đủ chỗ, LaTeX ngắt trang NGAY TỪ TRƯỚC nhãn,
                 // tránh lỗi nhãn bị kẹt lại cuối trang còn nội dung/dòng kẻ thì trôi sang trang sau để lại
@@ -3243,11 +3256,72 @@ ${raw}
             return { value: parsed.args[0].trim(), rest: rest };
         }
 
+        // Một số nội dung do AI soạn (copy nguyên mẫu code cũ) lỡ bọc TOÀN BỘ nội dung bên trong
+        // \vidu{...}/\thuchanh{...} bằng 1 khối \begin{tcolorbox}[...]...\end{tcolorbox} hoàn chỉnh (có
+        // title, màu sắc riêng) - nếu giữ nguyên, khung này sẽ LỒNG vào trong khung tcolorbox mà app tự
+        // dựng cho Ví dụ mẫu/Thực hành, khiến tiêu đề "VÍ DỤ MẪU"/"BÀI TẬP THỰC HÀNH" bị lặp lại 2 lần và
+        // 2 lớp khung viền chồng lên nhau. Hàm này bóc bỏ lớp khung thừa đó, chỉ giữ lại NỘI DUNG bên
+        // trong (đề bài + \loigiai) để app tự bọc khung riêng của mình như bình thường. Nếu không phát
+        // hiện khung bọc ngoài (nội dung dán vào đã đúng chuẩn, không có tcolorbox thừa) thì trả nguyên
+        // văn, an toàn tuyệt đối - không ảnh hưởng cách dùng cũ.
+        function stripOuterTcolorbox(text) {
+            let t = (text || '').trim();
+            if (!t) return t;
+            // Dọn luôn các dòng "\tcolorbox{}" rỗng đứng riêng - lỗi gõ nhầm hay gặp khi AI tự sinh mã
+            // (không phải \begin{tcolorbox}, không đụng tới các khối tcolorbox hợp lệ khác).
+            t = t.replace(/\n[ \t]*\\tcolorbox\{\}[ \t]*(?=\n|$)/g, '\n').trim();
+            const beginMatch = t.match(/^\\begin\{tcolorbox\}/);
+            if (!beginMatch) return t;
+            let i = beginMatch[0].length;
+            // Bỏ qua khối tùy chọn [...] ngay sau \begin{tcolorbox} (nếu có) - đếm độ sâu ngoặc vuông để
+            // xử lý đúng dù tùy chọn dài nhiều dòng (title={...}, colback=..., v.v.).
+            if (t[i] === '[') {
+                let depth = 0, j = i;
+                do {
+                    if (t[j] === '[') depth++;
+                    else if (t[j] === ']') depth--;
+                    j++;
+                } while (depth > 0 && j <= t.length);
+                i = j;
+            }
+            if (t[i] === '\n') i++;
+            // Tìm \end{tcolorbox} khớp với \begin{tcolorbox} này (đếm độ sâu để xử lý đúng cả khi có
+            // tcolorbox lồng nhau thật sự bên trong, dù hiếm gặp).
+            const tagRe = /\\(begin|end)\{tcolorbox\}/g;
+            tagRe.lastIndex = i;
+            let depth = 1, tm, contentEnd = -1;
+            while ((tm = tagRe.exec(t)) !== null) {
+                if (tm[1] === 'begin') depth++;
+                else {
+                    depth--;
+                    if (depth === 0) { contentEnd = tm.index; break; }
+                }
+            }
+            if (contentEnd === -1) return t; // không tìm thấy \end{tcolorbox} khớp - trả nguyên văn, an toàn
+            return t.slice(i, contentEnd).trim();
+        }
+
         // Tách nội dung đã dán ở ô "Nhập Mã Nguồn" (chế độ Phiếu Song Song) thành:
         // - dangs: mảng {title, pp, vidu, thuchanh} ứng với mỗi \begin{dang}{Tên}...\end{dang}
         // - luyenTap: các \begin{ex}...\end{ex} nằm NGOÀI mọi \dang (Phần Luyện Tập Tổng Hợp)
         // - btvn: các \begin{bt}...\end{bt} nằm NGOÀI mọi \dang (Bài Tập Về Nhà)
+        // Nội dung AI soạn hay lỡ dùng cú pháp in đậm/in nghiêng kiểu Markdown thay vì lệnh LaTeX chuẩn -
+        // hàm này chuyển **text** -> \textbf{text} và *text* -> \textit{text} (đậm xử lý trước để không bị
+        // nuốt nhầm bởi in nghiêng). Có bảo vệ riêng các nhãn liệt kê enumitem dùng dấu * đơn lẻ như
+        // \alph*, \Alph*, \arabic*, \roman*, \Roman* (thường gặp trong \begin{enumerate}[label=\alph*)] của
+        // các khối \loigiai/itemchoice dán vào) - đây không phải markdown nên không được đụng tới.
+        function convertMarkdownEmphasis(text) {
+            if (!text) return text;
+            const STAR_PLACEHOLDER = '__ENUMSTAR__';
+            let out = text.replace(/\\(alph|Alph|arabic|Arabic|roman|Roman)\*/g, (mm, p1) => `\\${p1}${STAR_PLACEHOLDER}`);
+            out = out.replace(/\*\*([^\n*]+?)\*\*/g, '\\textbf{$1}');
+            out = out.replace(/\*([^\n*]+?)\*/g, '\\textit{$1}');
+            out = out.split(STAR_PLACEHOLDER).join('*');
+            return out;
+        }
+
         function parseParallelDoc(raw) {
+            raw = convertMarkdownEmphasis(raw);
             const dangs = [];
             const dangRanges = [];
             const dangOpenRe = /\\begin\{dang\}\{([^}]*)\}/g;
@@ -3265,8 +3339,8 @@ ${raw}
                 dangs.push({
                     title: m[1].trim(),
                     pp: ppBlock.value,
-                    vidu: viduBlock.value,
-                    thuchanh: thuchanhBlock.value
+                    vidu: stripOuterTcolorbox(viduBlock.value),
+                    thuchanh: stripOuterTcolorbox(thuchanhBlock.value)
                 });
                 const blockEnd = endRe.lastIndex;
                 dangRanges.push([m.index, blockEnd]);
@@ -3312,7 +3386,9 @@ ${raw}
             const boxPad = compactPrint ? '1mm' : '1.5mm';
             const lineGap = compactPrint ? '0.24cm' : '0.32cm';
             const blockGap = compactPrint ? '\\par\\medskip' : '\\par\\bigskip';
-            const thuchanhOwnLines = estimateLineCount(thuchanhClean, 0.47);
+            // Mặc định số dòng kẻ làm bài cho Ví dụ/Thực hành là 4 dòng - giáo viên chỉnh riêng từng dạng ở
+            // bước "Phân Tích" nếu câu nào cần nhiều/ít chỗ hơn.
+            const DEFAULT_LINES = 4;
             // lineOverride: số dòng kẻ tự chỉnh ở bước "Phân Tích" cho RIÊNG dạng này (dạng { vidu, thuchanh }).
             // Có key nào thì dùng thẳng số đó, bỏ qua ước lượng tự động của riêng key đó.
             const ov = lineOverride || {};
@@ -3323,18 +3399,14 @@ ${raw}
 
             if (stackedLayout) {
                 // Bố cục DỌC: Ví dụ mẫu ở TRÊN, Thực hành ở DƯỚI, không chia 2 cột song song - mỗi hộp
-                // chiếm trọn chiều ngang trang nên dùng 0.94 (thay vì 0.47 như bố cục 2 cột) để ước lượng
-                // số dòng kẻ cho khớp khổ rộng thực tế. Thực hành LUÔN có dòng kẻ (vốn luôn ẩn lời giải
-                // riêng - chỉ hiện ở trang Lời Giải cuối phiếu); Ví dụ mẫu chỉ có dòng kẻ khi đang bật "Ẩn
-                // lời giải Ví dụ mẫu", ngược lại hiện nguyên lời giải như bình thường (không cần dòng kẻ).
-                // Không còn cần "bù" số dòng Thực hành theo chiều cao Ví dụ mẫu nữa (đó là mẹo riêng cho bố
-                // cục 2 cột để 2 hộp trông cao bằng nhau) - giờ ước lượng thẳng theo ĐỘ DÀI LỜI GIẢI THẬT
-                // của chính Thực hành, giống nguyên tắc đã áp dụng khi ẩn lời giải Ví dụ mẫu.
+                // chiếm trọn chiều ngang trang. Thực hành LUÔN có dòng kẻ (vốn luôn ẩn lời giải riêng - chỉ
+                // hiện ở trang Lời Giải cuối phiếu); Ví dụ mẫu chỉ có dòng kẻ khi đang bật "Ẩn lời giải Ví dụ
+                // mẫu", ngược lại hiện nguyên lời giải như bình thường (không cần dòng kẻ). Mặc định
+                // DEFAULT_LINES dòng kẻ cho mỗi khối - giáo viên tự chỉnh riêng ở bước "Phân Tích" nếu cần.
                 let viduBoxV;
                 if (hideViduSolution) {
                     const viduDisplayV = stripLoigiaiBlocks(viduRaw).trim();
-                    const viduLoigiaiTextV = extractLoigiaiText(viduRaw);
-                    const viduLinesV = hasViduOv ? ov.vidu : estimateLineCount(viduLoigiaiTextV || viduDisplayV, 0.94);
+                    const viduLinesV = hasViduOv ? ov.vidu : DEFAULT_LINES;
                     viduBoxV = `\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
     title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
     boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
@@ -3354,8 +3426,7 @@ ${viduRaw}
 \\end{tcolorbox}
 \\endgroup`;
                 }
-                const thuchanhLoigiaiTextV = extractLoigiaiText(thuchanhRaw);
-                const thuchanhLinesV = hasThuchanhOv ? ov.thuchanh : estimateLineCount(thuchanhLoigiaiTextV || thuchanhClean, 0.94);
+                const thuchanhLinesV = hasThuchanhOv ? ov.thuchanh : DEFAULT_LINES;
                 const thuchanhBoxV = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
     title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
     boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
@@ -3377,15 +3448,10 @@ ${blockGap}
             let viduDisplay, viduBox, thuchanhBox;
             if (hideViduSolution) {
                 // Khi ẩn lời giải: Ví dụ mẫu cũng chỉ hiện đề + dòng kẻ để học sinh tự làm, giống hệt cột
-                // Thực hành - lời giải thật sẽ chỉ hiện lại ở trang Lời Giải cuối phiếu.
-                // QUAN TRỌNG: số dòng kẻ phải ước lượng theo ĐỘ DÀI CHÍNH LỜI GIẢI (lấy bằng
-                // extractLoigiaiText, ngược với stripLoigiaiBlocks) chứ KHÔNG phải theo đề bài - vì chỗ
-                // trống này là để học sinh viết ra 1 lời giải hoàn chỉnh, phải đủ chỗ tương đương lời giải
-                // thật, không phải chỉ đủ chỗ tương đương độ dài câu hỏi. Nếu không có \loigiai (hiếm) thì
-                // mới dùng tạm đề bài làm ước lượng dự phòng.
+                // Thực hành - lời giải thật sẽ chỉ hiện lại ở trang Lời Giải cuối phiếu. Mặc định
+                // DEFAULT_LINES dòng kẻ mỗi khối - giáo viên tự chỉnh riêng ở bước "Phân Tích" nếu cần.
                 viduDisplay = stripLoigiaiBlocks(viduRaw).trim();
-                const viduLoigiaiText = extractLoigiaiText(viduRaw);
-                const viduLines = hasViduOv ? ov.vidu : estimateLineCount(viduLoigiaiText || viduDisplay, 0.47);
+                const viduLines = hasViduOv ? ov.vidu : DEFAULT_LINES;
                 viduBox = `\\begin{tcolorbox}[enhanced,breakable,colback=teal!4,colframe=teal!55!black,
     title={\\faMagic\\quad VÍ DỤ MẪU},fonttitle=\\bfseries,
     boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
@@ -3394,8 +3460,7 @@ ${viduDisplay}
 \\vspace{2mm}
 \\foreach \\n in {1,...,${viduLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
 \\end{tcolorbox}`;
-                const thuchanhLoigiaiText = extractLoigiaiText(thuchanhRaw);
-                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : estimateLineCount(thuchanhLoigiaiText || thuchanhClean, 0.47);
+                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : DEFAULT_LINES;
                 thuchanhBox = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
     title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
     boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
@@ -3405,10 +3470,8 @@ ${thuchanhClean}
 \\foreach \\n in {1,...,${thuchanhLines}} {\\noindent\\textcolor{gray!60}{\\rule{\\linewidth}{0.4pt}}\\par\\vspace{${lineGap}}}
 \\end{tcolorbox}`;
             } else {
-                // Ví dụ mẫu hiện đầy đủ lời giải (cao hơn cột Thực hành đúng bằng phần lời giải đó) - bù lại
-                // bằng cách TĂNG số dòng kẻ bên Thực hành thêm đúng số dòng ước lượng của phần lời giải,
-                // để 2 cột gần bằng nhau mà không cần đo LaTeX thật (an toàn tuyệt đối, đúng ngay lần biên
-                // dịch đầu tiên).
+                // Ví dụ mẫu hiện đầy đủ lời giải, Thực hành mặc định DEFAULT_LINES dòng kẻ - giáo viên tự
+                // chỉnh riêng ở bước "Phân Tích" nếu lời giải Ví dụ mẫu dài/ngắn khiến 2 cột lệch nhau nhiều.
                 viduDisplay = viduRaw;
                 viduBox = `\\begingroup
 \\renewcommand{\\loigiai}[2][]{\\par\\smallskip\\noindent{\\color{teal!70!black}\\faCheckCircle}\\;\\textbf{\\color{teal!70!black}Lời giải:}\\par #2\\par}
@@ -3419,8 +3482,7 @@ ${thuchanhClean}
 ${viduDisplay}
 \\end{tcolorbox}
 \\endgroup`;
-                const viduTotalLines = estimateLineCount(viduRaw, 0.47);
-                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : Math.min(25, Math.max(3, thuchanhOwnLines, viduTotalLines - 1));
+                const thuchanhLines = hasThuchanhOv ? ov.thuchanh : DEFAULT_LINES;
                 thuchanhBox = `\\begin{tcolorbox}[enhanced,breakable,colback=orange!4,colframe=orange!60!black,
     title={\\faFeatherAlt\\quad THỰC HÀNH TƯƠNG TỰ},fonttitle=\\bfseries,
     boxrule=0.7pt,arc=1.5mm,left=2.5mm,right=2.5mm,top=${boxPad},bottom=${boxPad},
@@ -3458,17 +3520,25 @@ ${blockGap}
                 body += buildDangBlock(dang, idx, compactPrint, hideViduSolution, ov.dangs[idx], linesBelow) + '\n\n';
             });
 
+            // Câu trắc nghiệm 4 phương án (\choice/\choicefour/\choiceone) mặc định KHÔNG kẻ dòng làm bài -
+            // học sinh chỉ khoanh đáp án, bảng A/B/C/D đã kín chỗ, kẻ dòng thêm chỉ tốn giấy vô ích. Đúng-sai,
+            // trả lời ngắn, tự luận vẫn kẻ dòng như cũ. Giáo viên vẫn có thể tự bật kẻ dòng cho câu TN cụ thể
+            // bằng cách nhập số ở bước "Phân Tích" (ghi đè qua lineOverride) nếu thực sự muốn.
             if (parsed.luyenTap.length > 0) {
                 body += '\\section*{PHẦN LUYỆN TẬP TỔNG HỢP}\n\\setcounter{ex}{0}\n\n';
                 parsed.luyenTap.forEach((chunk, idx) => {
-                    body += wrapChunkWithFigure(chunk, '', linesMode, ov.luyenTap[idx]) + '\n\n';
+                    const ovVal = ov.luyenTap[idx];
+                    const skipLines = classifyQuestionType(chunk) === 'mc' && !(Number.isFinite(ovVal) && ovVal > 0);
+                    body += (skipLines ? chunk : wrapChunkWithFigure(chunk, '', linesMode, ovVal, 4)) + '\n\n';
                 });
             }
 
             if (parsed.btvn.length > 0) {
                 body += '\\section*{BÀI TẬP VỀ NHÀ}\n\\textit{(Bài tương tự và nâng cao thêm để các em tự luyện ở nhà)}\n\\setcounter{bt}{0}\n\n';
                 parsed.btvn.forEach((chunk, idx) => {
-                    body += wrapChunkWithFigure(chunk, '', linesMode, ov.btvn[idx]) + '\n\n';
+                    const ovVal = ov.btvn[idx];
+                    const skipLines = classifyQuestionType(chunk) === 'mc' && !(Number.isFinite(ovVal) && ovVal > 0);
+                    body += (skipLines ? chunk : wrapChunkWithFigure(chunk, '', linesMode, ovVal, 4)) + '\n\n';
                 });
             }
 
@@ -3528,19 +3598,43 @@ ${dang.thuchanh.trim()}
         function generateParallelPrompt() {
             const topic = document.getElementById("ppTopic").value.trim() || "(Giáo viên tự chọn chủ đề phù hợp chương trình)";
             const grade = document.getElementById("ppGrade").value;
+            const level = document.getElementById("ppLevel").value;
             const dangCount = parseInt(document.getElementById("ppDangCount").value, 10) || 3;
             const countLuyenTap = parseInt(document.getElementById("ppCountLuyenTap").value, 10) || 0;
             const countBTVN = parseInt(document.getElementById("ppCountBTVN").value, 10) || 0;
             const notes = document.getElementById("ppNotes").value.trim() || "Không có";
 
+            // Mô tả + hướng dẫn hiệu chỉnh độ khó riêng cho từng mức độ học sinh - AI sẽ dựa vào đây để
+            // canh độ khó của TOÀN BỘ đề (ví dụ, thực hành, luyện tập, BTVN), không chỉ 1 câu đơn lẻ.
+            const levelInfo = {
+                yeu: {
+                    label: "Yếu - mất gốc, cần củng cố lại kiến thức cơ bản",
+                    guide: "đề bài rất đơn giản, số liệu tròn đẹp, chia nhỏ từng bước, KHÔNG đánh đố, chỉ dừng ở mức nhận biết - thông hiểu, ưu tiên lặp lại đúng khuôn mẫu vừa học để học sinh lấy lại tự tin"
+                },
+                tbkha: {
+                    label: "Trung bình khá",
+                    guide: "đề bài rõ ràng, không đánh đố, số liệu đẹp, có thể có 1 bước vận dụng nhẹ, đủ để học sinh luyện phản xạ mà không bị quá tải"
+                },
+                kha: {
+                    label: "Khá",
+                    guide: "có thêm 1-2 bước biến đổi/suy luận, có thể kết hợp 2 kiến thức nhỏ trong cùng 1 câu, vẫn giữ đề bài mạch lạc, không đánh đố vô lý"
+                },
+                gioi: {
+                    label: "Giỏi - ôn thi học sinh giỏi/chuyên",
+                    guide: "có câu vận dụng cao, đòi hỏi tư duy và kết hợp nhiều kiến thức, có thể cài bẫy nhỏ (dấu, điều kiện, trường hợp riêng) để rèn phản xạ cẩn thận, nhưng vẫn phải giải được trọn vẹn trong khuôn khổ kiến thức đã học"
+                }
+            };
+            const lv = levelInfo[level] || levelInfo.tbkha;
+
             const lines = [];
-            lines.push("Bạn là giáo viên Toán THPT giàu kinh nghiệm, giỏi soạn phiếu học tập theo hướng dạy hiểu bản chất, có phương pháp làm bài rõ ràng, dành cho đối tượng học sinh TRUNG BÌNH KHÁ (không quá khó, không đánh đố).");
+            lines.push("Bạn là giáo viên Toán THPT giàu kinh nghiệm, giỏi soạn phiếu học tập theo hướng dạy hiểu bản chất, có phương pháp làm bài rõ ràng, dành cho đối tượng học sinh " + lv.label.toUpperCase() + ".");
             lines.push("");
             lines.push("Hãy soạn một PHIẾU HỌC TẬP SONG SONG (Phương pháp - Ví dụ mẫu - Thực hành) bằng mã LaTeX theo ĐÚNG cú pháp dưới đây, để dán trực tiếp vào công cụ \"LaTeX Pro Builder\".");
             lines.push("");
             lines.push("THÔNG TIN CHUYÊN ĐỀ");
             lines.push("- Chủ đề: " + topic);
             lines.push("- Khối lớp: " + grade);
+            lines.push("- Mức độ học sinh: " + lv.label + " (" + lv.guide + ")");
             lines.push("- Số dạng toán cần soạn: " + dangCount);
             lines.push("- Số câu Phần Luyện Tập Tổng Hợp (tự luận): " + countLuyenTap);
             lines.push("- Số câu Bài Tập Về Nhà, gồm câu tương tự và câu nâng cao hơn (tự luận): " + countBTVN);
@@ -3551,7 +3645,7 @@ ${dang.thuchanh.trim()}
             lines.push("1) Mỗi DẠNG TOÁN dùng đúng khung sau (lặp lại đủ " + dangCount + " dạng, xếp từ dễ đến khó):");
             lines.push("\\begin{dang}{<Tên dạng toán, ngắn gọn>}");
             lines.push("\\pp{");
-            lines.push("<Phương pháp làm dạng này, trình bày các bước ngắn gọn, dễ hiểu, học sinh trung bình khá áp dụng được ngay>");
+            lines.push("<Phương pháp làm dạng này, trình bày các bước ngắn gọn, dễ hiểu, học sinh mức " + lv.label.toLowerCase() + " áp dụng được ngay>");
             lines.push("}");
             lines.push("\\vidu{");
             lines.push("<Đề bài 1 ví dụ mẫu MINH HOẠ đúng dạng trên, dạng TỰ LUẬN (không trắc nghiệm), công thức đặt trong $...$>");
@@ -3587,8 +3681,9 @@ ${dang.thuchanh.trim()}
             lines.push("- Chỉ xuất ra các khối \\begin{dang}...\\end{dang} rồi tiếp đến các \\begin{ex}...\\end{ex} và \\begin{bt}...\\end{bt}, nối tiếp nhau theo ĐÚNG THỨ TỰ: tất cả \\dang trước, rồi Luyện Tập Tổng Hợp, rồi Bài Tập Về Nhà. KHÔNG thêm \\documentclass, \\begin{document} hay bất kỳ phần nào khác.");
             lines.push("- TOÀN BỘ câu hỏi (ví dụ, thực hành, luyện tập, BTVN) đều là TỰ LUẬN - tuyệt đối không dùng \\choice hay \\choiceTF.");
             lines.push("- Công thức toán luôn đặt trong dấu $...$, dùng cú pháp LaTeX chuẩn (amsmath).");
-            lines.push("- Độ khó phù hợp học sinh trung bình khá: đề bài rõ ràng, không đánh đố, số liệu đẹp, lời giải trình bày từng bước dễ theo dõi.");
-            lines.push("- Câu thực hành trong mỗi \\thuchanh phải cùng dạng, cùng mức độ với \\vidu tương ứng (chỉ đổi số liệu/ngữ cảnh) để học sinh áp dụng ngay phương pháp vừa học.");
+            lines.push("- ĐỘ KHÓ TOÀN BỘ ĐỀ (ví dụ, thực hành, luyện tập, BTVN) phải hiệu chỉnh đúng theo mức độ học sinh đã chọn ở trên (" + lv.label + "): " + lv.guide + ". Lời giải luôn trình bày từng bước dễ theo dõi, không bỏ bước quan trọng.");
+            lines.push("- QUAN TRỌNG - CÂU THỰC HÀNH PHẢI BÁM SÁT VÍ DỤ MẪU: câu trong mỗi \\thuchanh phải là một bản \"song sinh\" của \\vidu tương ứng - GIỐNG HỆT về dạng toán, số bước giải, cấu trúc đề bài và ĐỘ KHÓ, chỉ khác số liệu/ngữ cảnh bề mặt (đổi số, đổi tên biến/đại lượng, đổi tình huống thực tế nếu có) - TUYỆT ĐỐI KHÔNG được khó hơn hay dễ hơn ví dụ mẫu, để học sinh có thể áp dụng lại NGAY các bước vừa xem mà không cần học thêm kỹ thuật mới. Cách kiểm tra nhanh: nếu che lời giải ví dụ mẫu đi, học sinh chỉ cần \"rập khuôn\" theo đúng các bước đó là giải được câu thực hành.");
+            lines.push("- Các câu ở PHẦN LUYỆN TẬP TỔNG HỢP và BÀI TẬP VỀ NHÀ chọn lọc kỹ để mỗi câu kiểm tra đúng 1 trọng tâm kiến thức khác nhau trong số các dạng vừa học (tránh trùng lặp ý), sắp xếp từ dễ đến khó trong mỗi phần; riêng BÀI TẬP VỀ NHÀ dành 1-2 câu cuối nâng cao hơn 1 chút so với mức độ học sinh đã chọn để phân hóa học sinh khá hơn trong lớp, nhưng vẫn nằm trong khả năng tự học ở nhà (có gợi ý trong lời giải nếu cần).");
             lines.push("- QUAN TRỌNG - XUỐNG DÒNG CÁC Ý a), b), c)... hoặc (1), (2), (3)...: bất kỳ câu hỏi nào (trong \\pp, \\vidu, \\thuchanh, \\begin{ex}, \\begin{bt}) có nhiều ý/mệnh đề liệt kê kiểu a) b) c) d) hoặc (1) (2) (3) (4) thì TUYỆT ĐỐI KHÔNG viết liền thành 1 đoạn văn chạy liên tục - PHẢI đặt mỗi ý trên 1 dòng riêng bằng \\begin{enumerate}[label=...]...\\item...\\end{enumerate}. Ví dụ ĐÚNG:");
             lines.push("  \\begin{enumerate}[label=\\alph*)]");
             lines.push("  \\item Hôm nay trời đẹp quá!");
